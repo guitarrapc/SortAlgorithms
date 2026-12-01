@@ -410,7 +410,7 @@ public static class MergeInsertionSort
     /// JIT eliminates this call entirely on the <see cref="NullContext"/> fast path.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void ChainWrite<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, SortSpan<T, TComparer, TContext> chain, int pos, int valueIdx, bool visualize)
+    private static void ChainWrite<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, in SortSpan<T, TComparer, TContext> chain, int pos, int valueIdx, bool visualize)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -424,7 +424,7 @@ public static class MergeInsertionSort
     /// JIT eliminates this call entirely on the <see cref="NullContext"/> fast path.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void ChainShift<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> chain, int to, int from, bool visualize)
+    private static void ChainShift<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> chain, int to, int from, bool visualize)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -437,7 +437,7 @@ public static class MergeInsertionSort
     /// This binary search returns the upper-bound.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int BinarySearchInChain<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, ReadOnlySpan<int> mainChain, int valueIdx, int left, int right)
+    private static int BinarySearchInChain<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, ReadOnlySpan<int> mainChain, int valueIdx, int left, int right)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

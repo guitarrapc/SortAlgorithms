@@ -117,7 +117,7 @@ public static class CircleSort
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static bool CircleSortCore<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int lo, int hi, int depth)
+    static bool CircleSortCore<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int lo, int hi, int depth)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

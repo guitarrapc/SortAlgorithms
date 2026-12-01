@@ -774,18 +774,20 @@ public static class Driftsort
         var pivot = s.Read(pivotPos);
         var leftIdx = 0;
         var rightIdx = len - 1;
+        ref var source = ref MemoryMarshal.GetReference(s.RawSpan);
+        ref var scratch = ref MemoryMarshal.GetReference(t.RawSpan);
 
         var i = start;
         for (; i + 4 <= pivotPos; i += 4)
         {
-            PartitionOneBranchless(s, t, i, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
-            PartitionOneBranchless(s, t, i + 1, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
-            PartitionOneBranchless(s, t, i + 2, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
-            PartitionOneBranchless(s, t, i + 3, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
+            PartitionOneBranchless(s, ref source, ref scratch, i, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
+            PartitionOneBranchless(s, ref source, ref scratch, i + 1, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
+            PartitionOneBranchless(s, ref source, ref scratch, i + 2, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
+            PartitionOneBranchless(s, ref source, ref scratch, i + 3, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
         }
         for (; i < pivotPos; i++)
         {
-            PartitionOneBranchless(s, t, i, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
+            PartitionOneBranchless(s, ref source, ref scratch, i, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
         }
 
         // The pivot is never compared against itself.
@@ -803,14 +805,14 @@ public static class Driftsort
         i = pivotPos + 1;
         for (; i + 4 <= end; i += 4)
         {
-            PartitionOneBranchless(s, t, i, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
-            PartitionOneBranchless(s, t, i + 1, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
-            PartitionOneBranchless(s, t, i + 2, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
-            PartitionOneBranchless(s, t, i + 3, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
+            PartitionOneBranchless(s, ref source, ref scratch, i, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
+            PartitionOneBranchless(s, ref source, ref scratch, i + 1, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
+            PartitionOneBranchless(s, ref source, ref scratch, i + 2, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
+            PartitionOneBranchless(s, ref source, ref scratch, i + 3, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
         }
         for (; i < end; i++)
         {
-            PartitionOneBranchless(s, t, i, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
+            PartitionOneBranchless(s, ref source, ref scratch, i, pivot, equalGoesLeft, ref leftIdx, ref rightIdx);
         }
 
         var numLeft = leftIdx;
@@ -826,17 +828,16 @@ public static class Driftsort
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void PartitionOneBranchless<T, TComparer, TContext>(
-        SortSpan<T, TComparer, TContext> s,
-        SortSpan<T, TComparer, TContext> t,
+        in SortSpan<T, TComparer, TContext> s, ref T source, ref T scratch,
         int i, T pivot, bool equalGoesLeft, ref int leftIdx, ref int rightIdx)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
-        var value = s.Read(i);
+        var value = Unsafe.Add(ref source, (nint)(uint)i);
         var towardsLeft = equalGoesLeft ? s.IsLessOrEqual(value, pivot) : s.IsLessThan(value, pivot);
-        var b = (int)Unsafe.As<bool, byte>(ref towardsLeft);
-        t.Write(leftIdx, value);
-        t.Write(rightIdx, value);
+        var b = (int)BooleanBits.ToByte(towardsLeft);
+        Unsafe.Add(ref scratch, (nint)(uint)leftIdx) = value;
+        Unsafe.Add(ref scratch, (nint)(uint)rightIdx) = value;
         leftIdx += b;
         rightIdx -= b ^ 1;
     }
@@ -957,7 +958,7 @@ public static class Driftsort
     {
         var value = vp[i];
         var towardsLeft = equalGoesLeft ? value <= pivot : value < pivot;
-        var b = (int)Unsafe.As<bool, byte>(ref towardsLeft);
+        var b = (int)BooleanBits.ToByte(towardsLeft);
         tp[leftIdx] = value;
         tp[rightIdx] = value;
         leftIdx += b;
@@ -1013,7 +1014,7 @@ public static class Driftsort
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int Median3<T, TComparer, TContext>(
-        SortSpan<T, TComparer, TContext> s, int a, int b, int c)
+        in SortSpan<T, TComparer, TContext> s, int a, int b, int c)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -1218,8 +1219,8 @@ public static class Driftsort
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void CheckCursorsMet<T, TComparer, TContext>(
-        SortSpan<T, TComparer, TContext> src, int srcStart, int len,
-        SortSpan<T, TComparer, TContext> dst, int dstStart,
+        in SortSpan<T, TComparer, TContext> src, int srcStart, int len,
+        in SortSpan<T, TComparer, TContext> dst, int dstStart,
         int left, int leftRev, int right, int rightRev)
         where TComparer : IComparer<T>
         where TContext : ISortContext
@@ -1259,7 +1260,7 @@ public static class Driftsort
             var lv = src.Read(left);
             var rv = src.Read(right);
             var takeLeft = !src.IsLessThan(rv, lv);
-            var bl = (int)Unsafe.As<bool, byte>(ref takeLeft);
+            var bl = (int)BooleanBits.ToByte(takeLeft);
             dst.Write(d, MergeSelect(src, takeLeft, lv, rv));
             left += bl;
             right += bl ^ 1;
@@ -1269,7 +1270,7 @@ public static class Driftsort
             var lvRev = src.Read(leftRev);
             var rvRev = src.Read(rightRev);
             var takeRight = !src.IsLessThan(rvRev, lvRev);
-            var br = (int)Unsafe.As<bool, byte>(ref takeRight);
+            var br = (int)BooleanBits.ToByte(takeRight);
             dst.Write(dRev, MergeSelect(src, takeRight, rvRev, lvRev));
             rightRev -= br;
             leftRev -= br ^ 1;
@@ -1298,7 +1299,7 @@ public static class Driftsort
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static T MergeSelect<T, TComparer, TContext>(
-        SortSpan<T, TComparer, TContext> s, bool takeA, T a, T b)
+        in SortSpan<T, TComparer, TContext> s, bool takeA, T a, T b)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -1309,33 +1310,33 @@ public static class Driftsort
             if (Unsafe.SizeOf<T>() == sizeof(int)
                 && (typeof(T) == typeof(int) || typeof(T) == typeof(uint) || typeof(T) == typeof(float)))
             {
-                var mask = -(int)Unsafe.As<bool, byte>(ref takeA);
-                var av = Unsafe.As<T, int>(ref a);
-                var bv = Unsafe.As<T, int>(ref b);
+                var mask = -(int)BooleanBits.ToByte(takeA);
+                var av = Unsafe.BitCast<T, int>(a);
+                var bv = Unsafe.BitCast<T, int>(b);
                 var sel = bv ^ ((av ^ bv) & mask);
-                return Unsafe.As<int, T>(ref sel);
+                return Unsafe.BitCast<int, T>(sel);
             }
             if (Unsafe.SizeOf<T>() == sizeof(long)
                 && (typeof(T) == typeof(long) || typeof(T) == typeof(ulong) || typeof(T) == typeof(double)))
             {
-                var mask = -(long)Unsafe.As<bool, byte>(ref takeA);
-                var av = Unsafe.As<T, long>(ref a);
-                var bv = Unsafe.As<T, long>(ref b);
+                var mask = -(long)BooleanBits.ToByte(takeA);
+                var av = Unsafe.BitCast<T, long>(a);
+                var bv = Unsafe.BitCast<T, long>(b);
                 var sel = bv ^ ((av ^ bv) & mask);
-                return Unsafe.As<long, T>(ref sel);
+                return Unsafe.BitCast<long, T>(sel);
             }
             if (Unsafe.SizeOf<T>() == sizeof(short)
                 && (typeof(T) == typeof(short) || typeof(T) == typeof(ushort) || typeof(T) == typeof(Half)))
             {
-                var mask = -(int)Unsafe.As<bool, byte>(ref takeA);
-                var sel = (short)(Unsafe.As<T, short>(ref b) ^ ((Unsafe.As<T, short>(ref a) ^ Unsafe.As<T, short>(ref b)) & mask));
-                return Unsafe.As<short, T>(ref sel);
+                var mask = -(int)BooleanBits.ToByte(takeA);
+                var sel = (short)(Unsafe.BitCast<T, short>(b) ^ ((Unsafe.BitCast<T, short>(a) ^ Unsafe.BitCast<T, short>(b)) & mask));
+                return Unsafe.BitCast<short, T>(sel);
             }
             if (typeof(T) == typeof(byte) || typeof(T) == typeof(sbyte))
             {
-                var mask = -(int)Unsafe.As<bool, byte>(ref takeA);
-                var sel = (byte)(Unsafe.As<T, byte>(ref b) ^ ((Unsafe.As<T, byte>(ref a) ^ Unsafe.As<T, byte>(ref b)) & mask));
-                return Unsafe.As<byte, T>(ref sel);
+                var mask = -(int)BooleanBits.ToByte(takeA);
+                var sel = (byte)(Unsafe.BitCast<T, byte>(b) ^ ((Unsafe.BitCast<T, byte>(a) ^ Unsafe.BitCast<T, byte>(b)) & mask));
+                return Unsafe.BitCast<byte, T>(sel);
             }
         }
 

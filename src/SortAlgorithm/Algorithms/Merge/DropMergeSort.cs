@@ -334,7 +334,7 @@ public static class DropMergeSort
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static T MaxInRange<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int start, int count)
+    private static T MaxInRange<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int start, int count)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

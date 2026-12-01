@@ -365,7 +365,7 @@ public static class AmericanFlagSort
     /// </remarks>
     /// <param name="lastBucket">The highest bucket with a nonzero count. Buckets above it are empty.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void PermuteInPlace<T, TRadixKey, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, TRadixKey radixKey, ulong minKey, int start, int shift, int lastBucket, Span<int> bucketCounts, Span<int> bucketNext)
+    private static void PermuteInPlace<T, TRadixKey, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, TRadixKey radixKey, ulong minKey, int start, int shift, int lastBucket, Span<int> bucketCounts, Span<int> bucketNext)
         where TRadixKey : struct, IRadixKeySelector<T>
         where TComparer : IComparer<T>
         where TContext : ISortContext

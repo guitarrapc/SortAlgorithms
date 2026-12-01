@@ -254,7 +254,7 @@ public static class TernaryHeapSort
     /// measured slower here: the second comparison needs the first one's winner, so the arithmetic lengthens the chain of dependent loads.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int LargestChild<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int child1, int end)
+    private static int LargestChild<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int child1, int end)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

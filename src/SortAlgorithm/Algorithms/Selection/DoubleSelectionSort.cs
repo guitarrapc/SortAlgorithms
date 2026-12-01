@@ -239,7 +239,7 @@ public static class DoubleSelectionSort
 
     /// <summary>Makes the element at <paramref name="index"/> the minimum candidate.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void TakeMin<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, ref int min, ref T minValue, int max, int index, T value)
+    private static void TakeMin<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, ref int min, ref T minValue, int max, int index, T value)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -252,7 +252,7 @@ public static class DoubleSelectionSort
 
     /// <summary>Makes the element at <paramref name="index"/> the maximum candidate.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void TakeMax<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, ref int max, ref T maxValue, int min, int index, T value)
+    private static void TakeMax<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, ref int max, ref T maxValue, int min, int index, T value)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

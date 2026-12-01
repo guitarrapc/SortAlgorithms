@@ -183,7 +183,7 @@ public static class PancakeSort
     /// Without an observer the BCL reverse performs the same exchanges, vectorized for primitive types.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Flip<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int start, int end)
+    private static void Flip<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int start, int end)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

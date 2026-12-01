@@ -233,7 +233,7 @@ public static class SmoothSort
     /// <param name="b1"></param>
     /// <param name="c1"></param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Shift<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, ref int r1, ref int b1, ref int c1)
+    private static void Shift<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, ref int r1, ref int b1, ref int c1)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -281,7 +281,7 @@ public static class SmoothSort
     /// <param name="c">Previous Leonardo number L(k-1)</param>
     /// <param name="r">Root position of the heap</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Trinkle<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int p, int b, int c, int r)
+    private static void Trinkle<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int p, int b, int c, int r)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -378,7 +378,7 @@ public static class SmoothSort
     /// <param name="c">Previous Leonardo number L(k-1)</param>
     /// <param name="r">Root position of the heap</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void SemiTrinkle<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int p, int b, int c, int r)
+    private static void SemiTrinkle<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int p, int b, int c, int r)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

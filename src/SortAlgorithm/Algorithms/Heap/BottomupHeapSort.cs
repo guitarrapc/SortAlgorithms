@@ -232,7 +232,7 @@ public static class BottomupHeapSort
     /// <para>Space Complexity: O(1) - Uses iteration with constant extra space.</para>
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void BottomUpSift<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int root, int size, int offset, T value)
+    private static void BottomUpSift<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int root, int size, int offset, T value)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -271,7 +271,7 @@ public static class BottomupHeapSort
     /// Floating-point types keep the branch for the reason given in <see cref="HeapSort"/>'s LargerChild.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int LargerChild<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int left, int end)
+    private static int LargerChild<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int left, int end)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

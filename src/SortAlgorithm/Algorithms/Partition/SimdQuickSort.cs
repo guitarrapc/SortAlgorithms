@@ -331,7 +331,7 @@ public static class SimdQuickSort
     /// Compares a preloaded vector, whose lanes are held in registers, with the pivot and stores it on both sides.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static unsafe void StoreHeld<T, TComparer, TContext, TLanes, TVec>(SortSpan<T, TComparer, TContext> s, byte* bytes, ref int leftWrite, ref int rightWrite, TVec v, TVec pivotVector)
+    static unsafe void StoreHeld<T, TComparer, TContext, TLanes, TVec>(in SortSpan<T, TComparer, TContext> s, byte* bytes, ref int leftWrite, ref int rightWrite, TVec v, TVec pivotVector)
         where TComparer : IComparer<T>
         where TContext : ISortContext
         where TLanes : struct, ISimdQuickSortLanes<TVec, T>
@@ -347,7 +347,7 @@ public static class SimdQuickSort
     /// <paramref name="high"/> ending at the right write position, and moves both positions past them.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static unsafe void StoreSides<T, TComparer, TContext, TLanes, TVec>(SortSpan<T, TComparer, TContext> s, byte* bytes, ref int leftWrite, ref int rightWrite,
+    static unsafe void StoreSides<T, TComparer, TContext, TLanes, TVec>(in SortSpan<T, TComparer, TContext> s, byte* bytes, ref int leftWrite, ref int rightWrite,
         TVec v, TVec low, int lowCount, TVec high, int highCount)
         where TComparer : IComparer<T>
         where TContext : ISortContext
@@ -474,7 +474,7 @@ public static class SimdQuickSort
     /// distances b / 4, …, 1.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static TVec SortVector<T, TComparer, TContext, TLanes, TVec>(SortSpan<T, TComparer, TContext> s, TVec v)
+    static TVec SortVector<T, TComparer, TContext, TLanes, TVec>(in SortSpan<T, TComparer, TContext> s, TVec v)
         where TComparer : IComparer<T>
         where TContext : ISortContext
         where TLanes : struct, ISimdQuickSortLanes<TVec, T>
@@ -505,7 +505,7 @@ public static class SimdQuickSort
     /// Cleans the lanes of one vector whose lanes form a bitonic sequence: steps at distances W / 2, …, 1.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static TVec CleanVector<T, TComparer, TContext, TLanes, TVec>(SortSpan<T, TComparer, TContext> s, TVec v)
+    static TVec CleanVector<T, TComparer, TContext, TLanes, TVec>(in SortSpan<T, TComparer, TContext> s, TVec v)
         where TComparer : IComparer<T>
         where TContext : ISortContext
         where TLanes : struct, ISimdQuickSortLanes<TVec, T>
@@ -520,7 +520,7 @@ public static class SimdQuickSort
     /// Compares each lane l with lane l ^ <paramref name="partner"/> and leaves the larger value in the lane whose <paramref name="bit"/> is set.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static TVec Step<T, TComparer, TContext, TLanes, TVec>(SortSpan<T, TComparer, TContext> s, TVec v, int partner, int bit)
+    static TVec Step<T, TComparer, TContext, TLanes, TVec>(in SortSpan<T, TComparer, TContext> s, TVec v, int partner, int bit)
         where TComparer : IComparer<T>
         where TContext : ISortContext
         where TLanes : struct, ISimdQuickSortLanes<TVec, T>
@@ -669,7 +669,7 @@ public static class SimdQuickSort
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void Exchange<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, ref T a, ref T b)
+    static void Exchange<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, ref T a, ref T b)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

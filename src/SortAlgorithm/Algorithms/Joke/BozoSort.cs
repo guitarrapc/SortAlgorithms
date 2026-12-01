@@ -129,7 +129,7 @@ public static class BozoSort
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool IsSorted<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s)
+    private static bool IsSorted<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

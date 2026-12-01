@@ -467,7 +467,7 @@ public static class SymMergeSort
     /// Used by the equal-length branch of <see cref="Rotate"/>.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void SwapRange<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int a, int b, int n)
+    private static void SwapRange<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int a, int b, int n)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

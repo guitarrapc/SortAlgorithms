@@ -188,7 +188,7 @@ public static class CrumSort
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static int Bit(bool value) => Unsafe.As<bool, byte>(ref value);
+    static int Bit(bool value) => BooleanBits.ToByte(value);
 
     /// <summary>
     /// Hands a[p..p + n) to quadsort with the shared swap memory, announcing the delegation.
@@ -470,7 +470,7 @@ public static class CrumSort
     /// <paramref name="pa"/>, of the median of the three elements.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static int MedianOfThree<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> a, int pa, int v0, int v1, int v2)
+    static int MedianOfThree<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> a, int pa, int v0, int v1, int v2)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -581,7 +581,7 @@ public static class CrumSort
     /// The reference assigns the back slot first.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void DefaultStep<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> a, SortSpan<T, TComparer, TContext> src, int i, T piv, int ptl, ref int ptr, ref int m)
+    static void DefaultStep<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> a, in SortSpan<T, TComparer, TContext> src, int i, T piv, int ptl, ref int ptr, ref int m)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -646,7 +646,7 @@ public static class CrumSort
     /// One element of the reverse partition: written to the next slot at both ends, the front keeping it when the pivot is greater.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void ReverseStep<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> a, SortSpan<T, TComparer, TContext> src, int i, T piv, int ptl, ref int ptr, ref int m)
+    static void ReverseStep<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> a, in SortSpan<T, TComparer, TContext> src, int i, T piv, int ptl, ref int ptr, ref int m)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

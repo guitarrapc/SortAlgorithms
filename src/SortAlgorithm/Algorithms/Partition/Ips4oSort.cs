@@ -289,7 +289,7 @@ public static class Ips4oSort
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static int Bit(bool value) => Unsafe.As<bool, byte>(ref value);
+    static int Bit(bool value) => BooleanBits.ToByte(value);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     static long AlignToNextBlock(long p, int blockSize) => (p + blockSize - 1) & ~(long)(blockSize - 1);
@@ -909,7 +909,7 @@ public static class Ips4oSort
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void Copy<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> source, long sourceIndex, SortSpan<T, TComparer, TContext> destination, long destinationIndex, long length)
+    static void Copy<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> source, long sourceIndex, in SortSpan<T, TComparer, TContext> destination, long destinationIndex, long length)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

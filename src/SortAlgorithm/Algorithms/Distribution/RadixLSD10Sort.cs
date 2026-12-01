@@ -332,7 +332,7 @@ public static class RadixLSD10Sort
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void LSDSort<T, TRadixKey, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, SortSpan<T, TComparer, TContext> temp, TRadixKey radixKey, int digitCount, ulong minKey, Span<int> histograms, ReadOnlySpan<ulong> pow10)
+    private static void LSDSort<T, TRadixKey, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, in SortSpan<T, TComparer, TContext> temp, TRadixKey radixKey, int digitCount, ulong minKey, Span<int> histograms, ReadOnlySpan<ulong> pow10)
         where TRadixKey : struct, IRadixKeySelector<T>
         where TComparer : IComparer<T>
         where TContext : ISortContext

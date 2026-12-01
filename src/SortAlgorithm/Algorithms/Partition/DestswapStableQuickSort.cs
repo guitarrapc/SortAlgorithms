@@ -426,7 +426,7 @@ public static class DestswapStableQuickSort
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static T ReadSplitInput<T, TComparer, TContext>(
-        SortSpan<T, TComparer, TContext> s, SortSpan<T, TComparer, TContext> t,
+        in SortSpan<T, TComparer, TContext> s, in SortSpan<T, TComparer, TContext> t,
         bool leftInMain, int leftOff, int leftLen,
         bool rightInMain, int rightOff,
         int idx)
@@ -446,7 +446,7 @@ public static class DestswapStableQuickSort
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static T SelectPivot<T, TComparer, TContext>(
-        SortSpan<T, TComparer, TContext> s, SortSpan<T, TComparer, TContext> t,
+        in SortSpan<T, TComparer, TContext> s, in SortSpan<T, TComparer, TContext> t,
         bool leftInMain, int leftOff, int leftLen,
         bool rightInMain, int rightOff, int rightLen)
         where TComparer : IComparer<T>
@@ -494,7 +494,7 @@ public static class DestswapStableQuickSort
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int Median3Idx<T, TComparer, TContext>(
-        SortSpan<T, TComparer, TContext> s, SortSpan<T, TComparer, TContext> t,
+        in SortSpan<T, TComparer, TContext> s, in SortSpan<T, TComparer, TContext> t,
         bool leftInMain, int leftOff, int leftLen,
         bool rightInMain, int rightOff,
         int a, int b, int c)
@@ -521,7 +521,7 @@ public static class DestswapStableQuickSort
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static T Median3Value<T, TComparer, TContext>(
-        SortSpan<T, TComparer, TContext> s, SortSpan<T, TComparer, TContext> t,
+        in SortSpan<T, TComparer, TContext> s, in SortSpan<T, TComparer, TContext> t,
         bool leftInMain, int leftOff, int leftLen,
         bool rightInMain, int rightOff,
         int a, int b, int c)

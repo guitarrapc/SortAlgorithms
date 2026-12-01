@@ -241,7 +241,7 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         // JIT optimizes this away when TContext is NullContext (Dead Code Elimination)
         if (typeof(TContext) != typeof(NullContext))
         {
-            _context.OnIndexRead(_offset + i, _bufferId);
+            ReportRead(_context, _offset + i, _bufferId);
         }
 #if DEBUG
         return _span[i]; // TEMP: bounds check for debugging OOB
@@ -264,7 +264,7 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         // JIT optimizes this away when TContext is NullContext (Dead Code Elimination)
         if (typeof(TContext) != typeof(NullContext))
         {
-            _context.OnIndexWrite(_offset + i, _bufferId, value);
+            ReportWrite(_context, _offset + i, _bufferId, value);
         }
 #if DEBUG
         _span[i] = value; // TEMP: bounds check for debugging OOB
@@ -285,7 +285,7 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     {
         if (typeof(TContext) != typeof(NullContext))
         {
-            _context.OnIndexRead(_offset + (int)i, _bufferId);
+            ReportRead(_context, _offset + (int)i, _bufferId);
         }
         return ReadUnobserved(i);
     }
@@ -298,7 +298,7 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     {
         if (typeof(TContext) != typeof(NullContext))
         {
-            _context.OnIndexWrite(_offset + (int)i, _bufferId, value);
+            ReportWrite(_context, _offset + (int)i, _bufferId, value);
         }
 #if DEBUG
         _span[(int)i] = value;
@@ -428,7 +428,7 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         if (typeof(TContext) != typeof(NullContext))
         {
             var result = _comparer.Compare(a, b);
-            _context.OnCompare(-1, -1, result, -1, -1);
+            ReportHeldCompare(_context, result);
             return result;
         }
         else
@@ -450,7 +450,7 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         if (typeof(TContext) != typeof(NullContext))
         {
             var result = _comparer.Compare(a, b);
-            _context.OnCompare(-1, -1, result, -1, -1);
+            ReportHeldCompare(_context, result);
             return result < 0;
         }
 #if DEBUG
@@ -461,19 +461,19 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         // The guard is required so that custom comparers (e.g. reverse order) are never bypassed.
         if (_comparer is IComparableComparer)
         {
-            if (typeof(T) == typeof(byte)) return Unsafe.As<T, byte>(ref a) < Unsafe.As<T, byte>(ref b);
-            if (typeof(T) == typeof(sbyte)) return Unsafe.As<T, sbyte>(ref a) < Unsafe.As<T, sbyte>(ref b);
-            if (typeof(T) == typeof(ushort)) return Unsafe.As<T, ushort>(ref a) < Unsafe.As<T, ushort>(ref b);
-            if (typeof(T) == typeof(short)) return Unsafe.As<T, short>(ref a) < Unsafe.As<T, short>(ref b);
-            if (typeof(T) == typeof(uint)) return Unsafe.As<T, uint>(ref a) < Unsafe.As<T, uint>(ref b);
-            if (typeof(T) == typeof(int)) return Unsafe.As<T, int>(ref a) < Unsafe.As<T, int>(ref b);
-            if (typeof(T) == typeof(ulong)) return Unsafe.As<T, ulong>(ref a) < Unsafe.As<T, ulong>(ref b);
-            if (typeof(T) == typeof(long)) return Unsafe.As<T, long>(ref a) < Unsafe.As<T, long>(ref b);
-            if (typeof(T) == typeof(nuint)) return Unsafe.As<T, nuint>(ref a) < Unsafe.As<T, nuint>(ref b);
-            if (typeof(T) == typeof(nint)) return Unsafe.As<T, nint>(ref a) < Unsafe.As<T, nint>(ref b);
-            if (typeof(T) == typeof(float)) return Unsafe.As<T, float>(ref a) < Unsafe.As<T, float>(ref b) || float.IsNaN(Unsafe.As<T, float>(ref a)) && !float.IsNaN(Unsafe.As<T, float>(ref b));
-            if (typeof(T) == typeof(double)) return Unsafe.As<T, double>(ref a) < Unsafe.As<T, double>(ref b) || double.IsNaN(Unsafe.As<T, double>(ref a)) && !double.IsNaN(Unsafe.As<T, double>(ref b));
-            if (typeof(T) == typeof(Half)) return Unsafe.As<T, Half>(ref a) < Unsafe.As<T, Half>(ref b) || Half.IsNaN(Unsafe.As<T, Half>(ref a)) && !Half.IsNaN(Unsafe.As<T, Half>(ref b));
+            if (typeof(T) == typeof(byte)) return Unsafe.BitCast<T, byte>(a) < Unsafe.BitCast<T, byte>(b);
+            if (typeof(T) == typeof(sbyte)) return Unsafe.BitCast<T, sbyte>(a) < Unsafe.BitCast<T, sbyte>(b);
+            if (typeof(T) == typeof(ushort)) return Unsafe.BitCast<T, ushort>(a) < Unsafe.BitCast<T, ushort>(b);
+            if (typeof(T) == typeof(short)) return Unsafe.BitCast<T, short>(a) < Unsafe.BitCast<T, short>(b);
+            if (typeof(T) == typeof(uint)) return Unsafe.BitCast<T, uint>(a) < Unsafe.BitCast<T, uint>(b);
+            if (typeof(T) == typeof(int)) return Unsafe.BitCast<T, int>(a) < Unsafe.BitCast<T, int>(b);
+            if (typeof(T) == typeof(ulong)) return Unsafe.BitCast<T, ulong>(a) < Unsafe.BitCast<T, ulong>(b);
+            if (typeof(T) == typeof(long)) return Unsafe.BitCast<T, long>(a) < Unsafe.BitCast<T, long>(b);
+            if (typeof(T) == typeof(nuint)) return Unsafe.BitCast<T, nuint>(a) < Unsafe.BitCast<T, nuint>(b);
+            if (typeof(T) == typeof(nint)) return Unsafe.BitCast<T, nint>(a) < Unsafe.BitCast<T, nint>(b);
+            if (typeof(T) == typeof(float)) return Unsafe.BitCast<T, float>(a) < Unsafe.BitCast<T, float>(b) || float.IsNaN(Unsafe.BitCast<T, float>(a)) && !float.IsNaN(Unsafe.BitCast<T, float>(b));
+            if (typeof(T) == typeof(double)) return Unsafe.BitCast<T, double>(a) < Unsafe.BitCast<T, double>(b) || double.IsNaN(Unsafe.BitCast<T, double>(a)) && !double.IsNaN(Unsafe.BitCast<T, double>(b));
+            if (typeof(T) == typeof(Half)) return Unsafe.BitCast<T, Half>(a) < Unsafe.BitCast<T, Half>(b) || Half.IsNaN(Unsafe.BitCast<T, Half>(a)) && !Half.IsNaN(Unsafe.BitCast<T, Half>(b));
         }
         return _comparer.Compare(a, b) < 0;
 #endif
@@ -491,7 +491,7 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         if (typeof(TContext) != typeof(NullContext))
         {
             var result = _comparer.Compare(a, b);
-            _context.OnCompare(-1, -1, result, -1, -1);
+            ReportHeldCompare(_context, result);
             return result <= 0;
         }
 #if DEBUG
@@ -502,19 +502,19 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         // The guard is required so that custom comparers (e.g. reverse order) are never bypassed.
         if (_comparer is IComparableComparer)
         {
-            if (typeof(T) == typeof(byte)) return Unsafe.As<T, byte>(ref a) <= Unsafe.As<T, byte>(ref b);
-            if (typeof(T) == typeof(sbyte)) return Unsafe.As<T, sbyte>(ref a) <= Unsafe.As<T, sbyte>(ref b);
-            if (typeof(T) == typeof(ushort)) return Unsafe.As<T, ushort>(ref a) <= Unsafe.As<T, ushort>(ref b);
-            if (typeof(T) == typeof(short)) return Unsafe.As<T, short>(ref a) <= Unsafe.As<T, short>(ref b);
-            if (typeof(T) == typeof(uint)) return Unsafe.As<T, uint>(ref a) <= Unsafe.As<T, uint>(ref b);
-            if (typeof(T) == typeof(int)) return Unsafe.As<T, int>(ref a) <= Unsafe.As<T, int>(ref b);
-            if (typeof(T) == typeof(ulong)) return Unsafe.As<T, ulong>(ref a) <= Unsafe.As<T, ulong>(ref b);
-            if (typeof(T) == typeof(long)) return Unsafe.As<T, long>(ref a) <= Unsafe.As<T, long>(ref b);
-            if (typeof(T) == typeof(nuint)) return Unsafe.As<T, nuint>(ref a) <= Unsafe.As<T, nuint>(ref b);
-            if (typeof(T) == typeof(nint)) return Unsafe.As<T, nint>(ref a) <= Unsafe.As<T, nint>(ref b);
-            if (typeof(T) == typeof(float)) return Unsafe.As<T, float>(ref a) <= Unsafe.As<T, float>(ref b) || float.IsNaN(Unsafe.As<T, float>(ref a));
-            if (typeof(T) == typeof(double)) return Unsafe.As<T, double>(ref a) <= Unsafe.As<T, double>(ref b) || double.IsNaN(Unsafe.As<T, double>(ref a));
-            if (typeof(T) == typeof(Half)) return Unsafe.As<T, Half>(ref a) <= Unsafe.As<T, Half>(ref b) || Half.IsNaN(Unsafe.As<T, Half>(ref a));
+            if (typeof(T) == typeof(byte)) return Unsafe.BitCast<T, byte>(a) <= Unsafe.BitCast<T, byte>(b);
+            if (typeof(T) == typeof(sbyte)) return Unsafe.BitCast<T, sbyte>(a) <= Unsafe.BitCast<T, sbyte>(b);
+            if (typeof(T) == typeof(ushort)) return Unsafe.BitCast<T, ushort>(a) <= Unsafe.BitCast<T, ushort>(b);
+            if (typeof(T) == typeof(short)) return Unsafe.BitCast<T, short>(a) <= Unsafe.BitCast<T, short>(b);
+            if (typeof(T) == typeof(uint)) return Unsafe.BitCast<T, uint>(a) <= Unsafe.BitCast<T, uint>(b);
+            if (typeof(T) == typeof(int)) return Unsafe.BitCast<T, int>(a) <= Unsafe.BitCast<T, int>(b);
+            if (typeof(T) == typeof(ulong)) return Unsafe.BitCast<T, ulong>(a) <= Unsafe.BitCast<T, ulong>(b);
+            if (typeof(T) == typeof(long)) return Unsafe.BitCast<T, long>(a) <= Unsafe.BitCast<T, long>(b);
+            if (typeof(T) == typeof(nuint)) return Unsafe.BitCast<T, nuint>(a) <= Unsafe.BitCast<T, nuint>(b);
+            if (typeof(T) == typeof(nint)) return Unsafe.BitCast<T, nint>(a) <= Unsafe.BitCast<T, nint>(b);
+            if (typeof(T) == typeof(float)) return Unsafe.BitCast<T, float>(a) <= Unsafe.BitCast<T, float>(b) || float.IsNaN(Unsafe.BitCast<T, float>(a));
+            if (typeof(T) == typeof(double)) return Unsafe.BitCast<T, double>(a) <= Unsafe.BitCast<T, double>(b) || double.IsNaN(Unsafe.BitCast<T, double>(a));
+            if (typeof(T) == typeof(Half)) return Unsafe.BitCast<T, Half>(a) <= Unsafe.BitCast<T, Half>(b) || Half.IsNaN(Unsafe.BitCast<T, Half>(a));
         }
         return _comparer.Compare(a, b) <= 0;
 #endif
@@ -533,7 +533,7 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         if (typeof(TContext) != typeof(NullContext))
         {
             var result = _comparer.Compare(a, b);
-            _context.OnCompare(-1, -1, result, -1, -1);
+            ReportHeldCompare(_context, result);
             return result > 0;
         }
 #if DEBUG
@@ -541,19 +541,19 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
 #else
         if (_comparer is IComparableComparer)
         {
-            if (typeof(T) == typeof(byte)) return Unsafe.As<T, byte>(ref a) > Unsafe.As<T, byte>(ref b);
-            if (typeof(T) == typeof(sbyte)) return Unsafe.As<T, sbyte>(ref a) > Unsafe.As<T, sbyte>(ref b);
-            if (typeof(T) == typeof(ushort)) return Unsafe.As<T, ushort>(ref a) > Unsafe.As<T, ushort>(ref b);
-            if (typeof(T) == typeof(short)) return Unsafe.As<T, short>(ref a) > Unsafe.As<T, short>(ref b);
-            if (typeof(T) == typeof(uint)) return Unsafe.As<T, uint>(ref a) > Unsafe.As<T, uint>(ref b);
-            if (typeof(T) == typeof(int)) return Unsafe.As<T, int>(ref a) > Unsafe.As<T, int>(ref b);
-            if (typeof(T) == typeof(ulong)) return Unsafe.As<T, ulong>(ref a) > Unsafe.As<T, ulong>(ref b);
-            if (typeof(T) == typeof(long)) return Unsafe.As<T, long>(ref a) > Unsafe.As<T, long>(ref b);
-            if (typeof(T) == typeof(nuint)) return Unsafe.As<T, nuint>(ref a) > Unsafe.As<T, nuint>(ref b);
-            if (typeof(T) == typeof(nint)) return Unsafe.As<T, nint>(ref a) > Unsafe.As<T, nint>(ref b);
-            if (typeof(T) == typeof(float)) return Unsafe.As<T, float>(ref a) > Unsafe.As<T, float>(ref b) || float.IsNaN(Unsafe.As<T, float>(ref b)) && !float.IsNaN(Unsafe.As<T, float>(ref a));
-            if (typeof(T) == typeof(double)) return Unsafe.As<T, double>(ref a) > Unsafe.As<T, double>(ref b) || double.IsNaN(Unsafe.As<T, double>(ref b)) && !double.IsNaN(Unsafe.As<T, double>(ref a));
-            if (typeof(T) == typeof(Half)) return Unsafe.As<T, Half>(ref a) > Unsafe.As<T, Half>(ref b) || Half.IsNaN(Unsafe.As<T, Half>(ref b)) && !Half.IsNaN(Unsafe.As<T, Half>(ref a));
+            if (typeof(T) == typeof(byte)) return Unsafe.BitCast<T, byte>(a) > Unsafe.BitCast<T, byte>(b);
+            if (typeof(T) == typeof(sbyte)) return Unsafe.BitCast<T, sbyte>(a) > Unsafe.BitCast<T, sbyte>(b);
+            if (typeof(T) == typeof(ushort)) return Unsafe.BitCast<T, ushort>(a) > Unsafe.BitCast<T, ushort>(b);
+            if (typeof(T) == typeof(short)) return Unsafe.BitCast<T, short>(a) > Unsafe.BitCast<T, short>(b);
+            if (typeof(T) == typeof(uint)) return Unsafe.BitCast<T, uint>(a) > Unsafe.BitCast<T, uint>(b);
+            if (typeof(T) == typeof(int)) return Unsafe.BitCast<T, int>(a) > Unsafe.BitCast<T, int>(b);
+            if (typeof(T) == typeof(ulong)) return Unsafe.BitCast<T, ulong>(a) > Unsafe.BitCast<T, ulong>(b);
+            if (typeof(T) == typeof(long)) return Unsafe.BitCast<T, long>(a) > Unsafe.BitCast<T, long>(b);
+            if (typeof(T) == typeof(nuint)) return Unsafe.BitCast<T, nuint>(a) > Unsafe.BitCast<T, nuint>(b);
+            if (typeof(T) == typeof(nint)) return Unsafe.BitCast<T, nint>(a) > Unsafe.BitCast<T, nint>(b);
+            if (typeof(T) == typeof(float)) return Unsafe.BitCast<T, float>(a) > Unsafe.BitCast<T, float>(b) || float.IsNaN(Unsafe.BitCast<T, float>(b)) && !float.IsNaN(Unsafe.BitCast<T, float>(a));
+            if (typeof(T) == typeof(double)) return Unsafe.BitCast<T, double>(a) > Unsafe.BitCast<T, double>(b) || double.IsNaN(Unsafe.BitCast<T, double>(b)) && !double.IsNaN(Unsafe.BitCast<T, double>(a));
+            if (typeof(T) == typeof(Half)) return Unsafe.BitCast<T, Half>(a) > Unsafe.BitCast<T, Half>(b) || Half.IsNaN(Unsafe.BitCast<T, Half>(b)) && !Half.IsNaN(Unsafe.BitCast<T, Half>(a));
         }
         return _comparer.Compare(a, b) > 0;
 #endif
@@ -572,7 +572,7 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         if (typeof(TContext) != typeof(NullContext))
         {
             var result = _comparer.Compare(a, b);
-            _context.OnCompare(-1, -1, result, -1, -1);
+            ReportHeldCompare(_context, result);
             return result >= 0;
         }
 #if DEBUG
@@ -580,23 +580,48 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
 #else
         if (_comparer is IComparableComparer)
         {
-            if (typeof(T) == typeof(byte)) return Unsafe.As<T, byte>(ref a) >= Unsafe.As<T, byte>(ref b);
-            if (typeof(T) == typeof(sbyte)) return Unsafe.As<T, sbyte>(ref a) >= Unsafe.As<T, sbyte>(ref b);
-            if (typeof(T) == typeof(ushort)) return Unsafe.As<T, ushort>(ref a) >= Unsafe.As<T, ushort>(ref b);
-            if (typeof(T) == typeof(short)) return Unsafe.As<T, short>(ref a) >= Unsafe.As<T, short>(ref b);
-            if (typeof(T) == typeof(uint)) return Unsafe.As<T, uint>(ref a) >= Unsafe.As<T, uint>(ref b);
-            if (typeof(T) == typeof(int)) return Unsafe.As<T, int>(ref a) >= Unsafe.As<T, int>(ref b);
-            if (typeof(T) == typeof(ulong)) return Unsafe.As<T, ulong>(ref a) >= Unsafe.As<T, ulong>(ref b);
-            if (typeof(T) == typeof(long)) return Unsafe.As<T, long>(ref a) >= Unsafe.As<T, long>(ref b);
-            if (typeof(T) == typeof(nuint)) return Unsafe.As<T, nuint>(ref a) >= Unsafe.As<T, nuint>(ref b);
-            if (typeof(T) == typeof(nint)) return Unsafe.As<T, nint>(ref a) >= Unsafe.As<T, nint>(ref b);
-            if (typeof(T) == typeof(float)) return Unsafe.As<T, float>(ref a) >= Unsafe.As<T, float>(ref b) || float.IsNaN(Unsafe.As<T, float>(ref b));
-            if (typeof(T) == typeof(double)) return Unsafe.As<T, double>(ref a) >= Unsafe.As<T, double>(ref b) || double.IsNaN(Unsafe.As<T, double>(ref b));
-            if (typeof(T) == typeof(Half)) return Unsafe.As<T, Half>(ref a) >= Unsafe.As<T, Half>(ref b) || Half.IsNaN(Unsafe.As<T, Half>(ref b));
+            if (typeof(T) == typeof(byte)) return Unsafe.BitCast<T, byte>(a) >= Unsafe.BitCast<T, byte>(b);
+            if (typeof(T) == typeof(sbyte)) return Unsafe.BitCast<T, sbyte>(a) >= Unsafe.BitCast<T, sbyte>(b);
+            if (typeof(T) == typeof(ushort)) return Unsafe.BitCast<T, ushort>(a) >= Unsafe.BitCast<T, ushort>(b);
+            if (typeof(T) == typeof(short)) return Unsafe.BitCast<T, short>(a) >= Unsafe.BitCast<T, short>(b);
+            if (typeof(T) == typeof(uint)) return Unsafe.BitCast<T, uint>(a) >= Unsafe.BitCast<T, uint>(b);
+            if (typeof(T) == typeof(int)) return Unsafe.BitCast<T, int>(a) >= Unsafe.BitCast<T, int>(b);
+            if (typeof(T) == typeof(ulong)) return Unsafe.BitCast<T, ulong>(a) >= Unsafe.BitCast<T, ulong>(b);
+            if (typeof(T) == typeof(long)) return Unsafe.BitCast<T, long>(a) >= Unsafe.BitCast<T, long>(b);
+            if (typeof(T) == typeof(nuint)) return Unsafe.BitCast<T, nuint>(a) >= Unsafe.BitCast<T, nuint>(b);
+            if (typeof(T) == typeof(nint)) return Unsafe.BitCast<T, nint>(a) >= Unsafe.BitCast<T, nint>(b);
+            if (typeof(T) == typeof(float)) return Unsafe.BitCast<T, float>(a) >= Unsafe.BitCast<T, float>(b) || float.IsNaN(Unsafe.BitCast<T, float>(b));
+            if (typeof(T) == typeof(double)) return Unsafe.BitCast<T, double>(a) >= Unsafe.BitCast<T, double>(b) || double.IsNaN(Unsafe.BitCast<T, double>(b));
+            if (typeof(T) == typeof(Half)) return Unsafe.BitCast<T, Half>(a) >= Unsafe.BitCast<T, Half>(b) || Half.IsNaN(Unsafe.BitCast<T, Half>(b));
         }
         return _comparer.Compare(a, b) >= 0;
 #endif
     }
+
+    // Announcements of an observed operation. Only instantiations with an observing context call them. NetWasm expands a call on
+    // the context into every context type at each call site, so there they stay calls and the code exists once.
+    // They take values, not the span: a call that receives the span keeps it in memory.
+#if NETWASM
+    private const MethodImplOptions ReportInlining = MethodImplOptions.NoInlining;
+#else
+    private const MethodImplOptions ReportInlining = MethodImplOptions.AggressiveInlining;
+#endif
+
+    [MethodImpl(ReportInlining)]
+    private static void ReportRead(TContext context, int index, int bufferId)
+        => context.OnIndexRead(index, bufferId);
+
+    [MethodImpl(ReportInlining)]
+    private static void ReportWrite(TContext context, int index, int bufferId, T value)
+        => context.OnIndexWrite(index, bufferId, value);
+
+    [MethodImpl(ReportInlining)]
+    private static void ReportSwap(TContext context, int i, int j, int bufferId)
+        => context.OnSwap(i, j, bufferId);
+
+    [MethodImpl(ReportInlining)]
+    private static void ReportHeldCompare(TContext context, int result)
+        => context.OnCompare(-1, -1, result, -1, -1);
 
     // ------------------------------------------------------------------
     // Located comparisons.
@@ -642,11 +667,10 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
 #endif
     }
 
-    // NetWasm builds benefit from inlining the reporting helpers. Keep standard .NET
-    // heuristics: forcing these helpers inline regressed the measured SortVivo API.
+    // Standard .NET keeps its own heuristics for the four helpers below: forcing them inline regressed the measured SortVivo API.
     /// <summary>Announces the reads and the comparison for two indices of this span.</summary>
 #if NETWASM
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(MethodImplOptions.NoInlining)]
 #endif
     private int ReportCompareAt(int i, int j, out T ai, out T aj)
     {
@@ -664,7 +688,7 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     /// in any buffer, which is reported as -1.
     /// </summary>
 #if NETWASM
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(MethodImplOptions.NoInlining)]
 #endif
     private int ReportCompareElement(int i, T value, out T element)
     {
@@ -680,7 +704,7 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     /// the same sign the algorithm did.
     /// </summary>
 #if NETWASM
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(MethodImplOptions.NoInlining)]
 #endif
     private int ReportCompareValue(T value, int j, out T element)
     {
@@ -696,7 +720,7 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     /// operands keep their own buffer identity, which is what an index alone cannot express.
     /// </summary>
 #if NETWASM
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(MethodImplOptions.NoInlining)]
 #endif
     private int ReportCompareAcross(int i, SortSpan<T, TComparer, TContext> other, int j, out T ai, out T bj)
     {
@@ -1037,7 +1061,7 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         // JIT optimizes this away when TContext is NullContext (Dead Code Elimination)
         if (typeof(TContext) != typeof(NullContext))
         {
-            _context.OnSwap(_offset + i, _offset + j, _bufferId);
+            ReportSwap(_context, _offset + i, _offset + j, _bufferId);
         }
 #if DEBUG
         (_span[i], _span[j]) = (_span[j], _span[i]);
@@ -1056,7 +1080,7 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     {
         if (typeof(TContext) != typeof(NullContext))
         {
-            _context.OnSwap(_offset + (int)i, _offset + (int)j, _bufferId);
+            ReportSwap(_context, _offset + (int)i, _offset + (int)j, _bufferId);
         }
 #if DEBUG
         (_span[(int)i], _span[(int)j]) = (_span[(int)j], _span[(int)i]);
@@ -1121,9 +1145,9 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     {
         if (typeof(TContext) == typeof(NullContext) && _comparer is IComparableComparer)
         {
-            if (typeof(T) == typeof(float)) return (Unsafe.As<T, uint>(ref value) & 0x7fff_ffffU) > 0x7f80_0000U;
-            if (typeof(T) == typeof(double)) return (Unsafe.As<T, ulong>(ref value) & 0x7fff_ffff_ffff_ffffUL) > 0x7ff0_0000_0000_0000UL;
-            if (typeof(T) == typeof(Half)) return (Unsafe.As<T, ushort>(ref value) & 0x7fff) > 0x7c00;
+            if (typeof(T) == typeof(float)) return (Unsafe.BitCast<T, uint>(value) & 0x7fff_ffffU) > 0x7f80_0000U;
+            if (typeof(T) == typeof(double)) return (Unsafe.BitCast<T, ulong>(value) & 0x7fff_ffff_ffff_ffffUL) > 0x7ff0_0000_0000_0000UL;
+            if (typeof(T) == typeof(Half)) return (Unsafe.BitCast<T, ushort>(value) & 0x7fff) > 0x7c00;
         }
         return false;
     }
@@ -1140,14 +1164,14 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         if (_comparer is IComparableComparer)
         {
             if (typeof(T) == typeof(float)) return valueIsNaN
-                ? !float.IsNaN(Unsafe.As<T, float>(ref element))
-                : Unsafe.As<T, float>(ref element) > Unsafe.As<T, float>(ref value);
+                ? !float.IsNaN(Unsafe.BitCast<T, float>(element))
+                : Unsafe.BitCast<T, float>(element) > Unsafe.BitCast<T, float>(value);
             if (typeof(T) == typeof(double)) return valueIsNaN
-                ? !double.IsNaN(Unsafe.As<T, double>(ref element))
-                : Unsafe.As<T, double>(ref element) > Unsafe.As<T, double>(ref value);
+                ? !double.IsNaN(Unsafe.BitCast<T, double>(element))
+                : Unsafe.BitCast<T, double>(element) > Unsafe.BitCast<T, double>(value);
             if (typeof(T) == typeof(Half)) return valueIsNaN
-                ? !Half.IsNaN(Unsafe.As<T, Half>(ref element))
-                : Unsafe.As<T, Half>(ref element) > Unsafe.As<T, Half>(ref value);
+                ? !Half.IsNaN(Unsafe.BitCast<T, Half>(element))
+                : Unsafe.BitCast<T, Half>(element) > Unsafe.BitCast<T, Half>(value);
         }
         return IsGreaterThan(element, value);
     }
@@ -1168,9 +1192,9 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         var element = ReadUnobserved(i);
         if (_comparer is IComparableComparer)
         {
-            if (typeof(T) == typeof(float)) return valueIsNaN ? false : !(Unsafe.As<T, float>(ref element) >= Unsafe.As<T, float>(ref value));
-            if (typeof(T) == typeof(double)) return valueIsNaN ? false : !(Unsafe.As<T, double>(ref element) >= Unsafe.As<T, double>(ref value));
-            if (typeof(T) == typeof(Half)) return valueIsNaN ? false : !(Unsafe.As<T, Half>(ref element) >= Unsafe.As<T, Half>(ref value));
+            if (typeof(T) == typeof(float)) return valueIsNaN ? false : !(Unsafe.BitCast<T, float>(element) >= Unsafe.BitCast<T, float>(value));
+            if (typeof(T) == typeof(double)) return valueIsNaN ? false : !(Unsafe.BitCast<T, double>(element) >= Unsafe.BitCast<T, double>(value));
+            if (typeof(T) == typeof(Half)) return valueIsNaN ? false : !(Unsafe.BitCast<T, Half>(element) >= Unsafe.BitCast<T, Half>(value));
         }
         return IsLessThan(element, value);
     }
@@ -1183,9 +1207,9 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         var element = ReadUnobserved(i);
         if (_comparer is IComparableComparer)
         {
-            if (typeof(T) == typeof(float)) return valueIsNaN ? float.IsNaN(Unsafe.As<T, float>(ref element)) : !(Unsafe.As<T, float>(ref element) > Unsafe.As<T, float>(ref value));
-            if (typeof(T) == typeof(double)) return valueIsNaN ? double.IsNaN(Unsafe.As<T, double>(ref element)) : !(Unsafe.As<T, double>(ref element) > Unsafe.As<T, double>(ref value));
-            if (typeof(T) == typeof(Half)) return valueIsNaN ? Half.IsNaN(Unsafe.As<T, Half>(ref element)) : !(Unsafe.As<T, Half>(ref element) > Unsafe.As<T, Half>(ref value));
+            if (typeof(T) == typeof(float)) return valueIsNaN ? float.IsNaN(Unsafe.BitCast<T, float>(element)) : !(Unsafe.BitCast<T, float>(element) > Unsafe.BitCast<T, float>(value));
+            if (typeof(T) == typeof(double)) return valueIsNaN ? double.IsNaN(Unsafe.BitCast<T, double>(element)) : !(Unsafe.BitCast<T, double>(element) > Unsafe.BitCast<T, double>(value));
+            if (typeof(T) == typeof(Half)) return valueIsNaN ? Half.IsNaN(Unsafe.BitCast<T, Half>(element)) : !(Unsafe.BitCast<T, Half>(element) > Unsafe.BitCast<T, Half>(value));
         }
         return IsLessOrEqual(element, value);
     }
@@ -1198,9 +1222,9 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         var element = ReadUnobserved(i);
         if (_comparer is IComparableComparer)
         {
-            if (typeof(T) == typeof(float)) return valueIsNaN ? !float.IsNaN(Unsafe.As<T, float>(ref element)) : Unsafe.As<T, float>(ref value) < Unsafe.As<T, float>(ref element);
-            if (typeof(T) == typeof(double)) return valueIsNaN ? !double.IsNaN(Unsafe.As<T, double>(ref element)) : Unsafe.As<T, double>(ref value) < Unsafe.As<T, double>(ref element);
-            if (typeof(T) == typeof(Half)) return valueIsNaN ? !Half.IsNaN(Unsafe.As<T, Half>(ref element)) : Unsafe.As<T, Half>(ref value) < Unsafe.As<T, Half>(ref element);
+            if (typeof(T) == typeof(float)) return valueIsNaN ? !float.IsNaN(Unsafe.BitCast<T, float>(element)) : Unsafe.BitCast<T, float>(value) < Unsafe.BitCast<T, float>(element);
+            if (typeof(T) == typeof(double)) return valueIsNaN ? !double.IsNaN(Unsafe.BitCast<T, double>(element)) : Unsafe.BitCast<T, double>(value) < Unsafe.BitCast<T, double>(element);
+            if (typeof(T) == typeof(Half)) return valueIsNaN ? !Half.IsNaN(Unsafe.BitCast<T, Half>(element)) : Unsafe.BitCast<T, Half>(value) < Unsafe.BitCast<T, Half>(element);
         }
         return IsLessThan(value, element);
     }
@@ -1213,9 +1237,9 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         var element = ReadUnobserved(i);
         if (_comparer is IComparableComparer)
         {
-            if (typeof(T) == typeof(float)) return valueIsNaN ? true : Unsafe.As<T, float>(ref value) <= Unsafe.As<T, float>(ref element);
-            if (typeof(T) == typeof(double)) return valueIsNaN ? true : Unsafe.As<T, double>(ref value) <= Unsafe.As<T, double>(ref element);
-            if (typeof(T) == typeof(Half)) return valueIsNaN ? true : Unsafe.As<T, Half>(ref value) <= Unsafe.As<T, Half>(ref element);
+            if (typeof(T) == typeof(float)) return valueIsNaN ? true : Unsafe.BitCast<T, float>(value) <= Unsafe.BitCast<T, float>(element);
+            if (typeof(T) == typeof(double)) return valueIsNaN ? true : Unsafe.BitCast<T, double>(value) <= Unsafe.BitCast<T, double>(element);
+            if (typeof(T) == typeof(Half)) return valueIsNaN ? true : Unsafe.BitCast<T, Half>(value) <= Unsafe.BitCast<T, Half>(element);
         }
         return IsLessOrEqual(value, element);
     }
@@ -1228,9 +1252,9 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         var element = ReadUnobserved(i);
         if (_comparer is IComparableComparer)
         {
-            if (typeof(T) == typeof(float)) return valueIsNaN ? false : !(Unsafe.As<T, float>(ref value) <= Unsafe.As<T, float>(ref element));
-            if (typeof(T) == typeof(double)) return valueIsNaN ? false : !(Unsafe.As<T, double>(ref value) <= Unsafe.As<T, double>(ref element));
-            if (typeof(T) == typeof(Half)) return valueIsNaN ? false : !(Unsafe.As<T, Half>(ref value) <= Unsafe.As<T, Half>(ref element));
+            if (typeof(T) == typeof(float)) return valueIsNaN ? false : !(Unsafe.BitCast<T, float>(value) <= Unsafe.BitCast<T, float>(element));
+            if (typeof(T) == typeof(double)) return valueIsNaN ? false : !(Unsafe.BitCast<T, double>(value) <= Unsafe.BitCast<T, double>(element));
+            if (typeof(T) == typeof(Half)) return valueIsNaN ? false : !(Unsafe.BitCast<T, Half>(value) <= Unsafe.BitCast<T, Half>(element));
         }
         return IsGreaterThan(value, element);
     }
@@ -1243,9 +1267,9 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         var element = ReadUnobserved(i);
         if (_comparer is IComparableComparer)
         {
-            if (typeof(T) == typeof(float)) return valueIsNaN ? float.IsNaN(Unsafe.As<T, float>(ref element)) : !(Unsafe.As<T, float>(ref value) < Unsafe.As<T, float>(ref element));
-            if (typeof(T) == typeof(double)) return valueIsNaN ? double.IsNaN(Unsafe.As<T, double>(ref element)) : !(Unsafe.As<T, double>(ref value) < Unsafe.As<T, double>(ref element));
-            if (typeof(T) == typeof(Half)) return valueIsNaN ? Half.IsNaN(Unsafe.As<T, Half>(ref element)) : !(Unsafe.As<T, Half>(ref value) < Unsafe.As<T, Half>(ref element));
+            if (typeof(T) == typeof(float)) return valueIsNaN ? float.IsNaN(Unsafe.BitCast<T, float>(element)) : !(Unsafe.BitCast<T, float>(value) < Unsafe.BitCast<T, float>(element));
+            if (typeof(T) == typeof(double)) return valueIsNaN ? double.IsNaN(Unsafe.BitCast<T, double>(element)) : !(Unsafe.BitCast<T, double>(value) < Unsafe.BitCast<T, double>(element));
+            if (typeof(T) == typeof(Half)) return valueIsNaN ? Half.IsNaN(Unsafe.BitCast<T, Half>(element)) : !(Unsafe.BitCast<T, Half>(value) < Unsafe.BitCast<T, Half>(element));
         }
         return IsGreaterOrEqual(value, element);
     }
@@ -1283,22 +1307,22 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     static bool IsPreparedKeyNaN(T key, PreparedKeyKind kind)
     {
         if (kind == PreparedKeyKind.BinarySearch && typeof(T) == typeof(float))
-            return float.IsNaN(Unsafe.As<T, float>(ref key));
+            return float.IsNaN(Unsafe.BitCast<T, float>(key));
 
         // An ordered self-comparison is false only for NaN.
         if (typeof(T) == typeof(float))
         {
-            var value = Unsafe.As<T, float>(ref key);
+            var value = Unsafe.BitCast<T, float>(key);
             var copy = value;
             return !(value >= copy);
         }
         if (typeof(T) == typeof(double))
         {
-            var value = Unsafe.As<T, double>(ref key);
+            var value = Unsafe.BitCast<T, double>(key);
             var copy = value;
             return !(value >= copy);
         }
-        if (typeof(T) == typeof(Half)) return Half.IsNaN(Unsafe.As<T, Half>(ref key));
+        if (typeof(T) == typeof(Half)) return Half.IsNaN(Unsafe.BitCast<T, Half>(key));
         return false;
     }
 }

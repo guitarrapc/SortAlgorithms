@@ -275,7 +275,7 @@ public static class QuickSortMedian9
     /// This method performs exactly 2-3 comparisons to determine the median index.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int MedianOf3Index<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int lowIdx, int midIdx, int highIdx)
+    private static int MedianOf3Index<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int lowIdx, int midIdx, int highIdx)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -316,7 +316,7 @@ public static class QuickSortMedian9
     /// the median of medians to select a high-quality pivot.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int MedianOf9Index<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int low, int high)
+    private static int MedianOf9Index<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int low, int high)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

@@ -216,7 +216,7 @@ public static class PatienceSort
     /// The comparison key for each heap entry is the value at the top of the corresponding pile: s[pileHeads[heap[i]]].
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void HeapifyDown<T, TComparer, TContext>(Span<int> heap, int i, int size, Span<int> pileHeads, SortSpan<T, TComparer, TContext> s)
+    private static void HeapifyDown<T, TComparer, TContext>(Span<int> heap, int i, int size, Span<int> pileHeads, in SortSpan<T, TComparer, TContext> s)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

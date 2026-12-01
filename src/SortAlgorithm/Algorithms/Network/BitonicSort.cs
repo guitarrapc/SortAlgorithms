@@ -178,7 +178,7 @@ public static class BitonicSort
     /// in each group of 2j positions, the lower j are compared with the position j above them.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void AscendingStage<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, uint start, uint end, uint j)
+    private static void AscendingStage<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, uint start, uint end, uint j)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -195,7 +195,7 @@ public static class BitonicSort
     /// Runs stage <paramref name="j"/> on [<paramref name="start"/>, <paramref name="end"/>) in descending order.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void DescendingStage<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, uint start, uint end, uint j)
+    private static void DescendingStage<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, uint start, uint end, uint j)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -215,7 +215,7 @@ public static class BitonicSort
     /// <param name="i">The index of the first element.</param>
     /// <param name="j">The index of the second element.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void CompareAndSwapAscending<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int i, int j)
+    private static void CompareAndSwapAscending<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int i, int j)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -233,7 +233,7 @@ public static class BitonicSort
     /// <param name="i">The index of the first element.</param>
     /// <param name="j">The index of the second element.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void CompareAndSwapDescending<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int i, int j)
+    private static void CompareAndSwapDescending<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int i, int j)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

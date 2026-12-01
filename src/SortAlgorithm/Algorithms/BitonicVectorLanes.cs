@@ -159,30 +159,36 @@ internal readonly struct BitonicLanes128<T> : IBitonicLanes<Vector128<T>, T>
     // A 64-bit lane l is the 32-bit lanes 2l and 2l + 1, so lane l ^ x is 32-bit lane j ^ 2x.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector128<T> Partner(Vector128<T> v, int partner)
-        => Vector128.Shuffle(v.AsInt32(), Vector128<int>.Indices ^ Vector128.Create(partner * (Unsafe.SizeOf<T>() / 4))).As<int, T>();
+    {
+        // WebAssembly permutes lanes by a constant in one instruction, but computes a permutation that is not constant.
+        var x = v.AsInt32();
+        return (partner * (Unsafe.SizeOf<T>() / 4)) switch
+        {
+            1 => Vector128.Shuffle(x, Vector128.Create(1, 0, 3, 2)).As<int, T>(),
+            2 => Vector128.Shuffle(x, Vector128.Create(2, 3, 0, 1)).As<int, T>(),
+            _ => Vector128.Shuffle(x, Vector128.Create(3, 2, 1, 0)).As<int, T>(),
+        };
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector128<T> Upper(int bit)
         => Unsafe.SizeOf<T>() == 4
-            ? (~Vector128.Equals(Vector128<int>.Indices & Vector128.Create(bit), Vector128<int>.Zero)).As<int, T>()
-            : (~Vector128.Equals(Vector128<long>.Indices & Vector128.Create((long)bit), Vector128<long>.Zero)).As<long, T>();
+            ? (bit == 1 ? Vector128.Create(0, -1, 0, -1) : Vector128.Create(0, 0, -1, -1)).As<int, T>()
+            : Vector128.Create(0L, -1L).As<long, T>();
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector128<T> DescendingBlocks(int log2Block)
     {
-        var k = BitOperations.Log2((uint)Count) - log2Block;
         if (Unsafe.SizeOf<T>() == 4)
         {
-            var t = Vector128<int>.Indices >>> log2Block;
-            var parity = (t ^ (t >>> 1) ^ (t >>> 2) ^ (t >>> 3)) & Vector128<int>.One;
-            return Vector128.Equals(parity ^ Vector128.Create(k & 1), Vector128<int>.One).As<int, T>();
+            return log2Block switch
+            {
+                0 => Vector128.Create(0, -1, -1, 0).As<int, T>(),
+                1 => Vector128.Create(-1, -1, 0, 0).As<int, T>(),
+                _ => Vector128<T>.Zero,
+            };
         }
-        else
-        {
-            var t = Vector128<long>.Indices >>> log2Block;
-            var parity = (t ^ (t >>> 1) ^ (t >>> 2) ^ (t >>> 3)) & Vector128<long>.One;
-            return Vector128.Equals(parity ^ Vector128.Create((long)(k & 1)), Vector128<long>.One).As<long, T>();
-        }
+        return log2Block == 0 ? Vector128.Create(-1L, 0L).As<long, T>() : Vector128<T>.Zero;
     }
 
     public static ulong LanesWithout(int bit) => BitonicLanes.LanesWithout(Count, bit);

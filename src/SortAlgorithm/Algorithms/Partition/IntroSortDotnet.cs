@@ -201,7 +201,7 @@ public static class IntroSortDotnet
     /// Swaps elements at indices i and j if element at i is greater than element at j.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void SwapIfGreater<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int i, int j)
+    private static void SwapIfGreater<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int i, int j)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

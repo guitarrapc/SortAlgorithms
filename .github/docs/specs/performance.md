@@ -67,11 +67,24 @@ The library uses vector instructions only in these two forms:
 
 Every vector path checks `IsHardwareAccelerated` or the `IsSupported` property of the instruction set. When the check fails, a non-vector path produces the same result. Use x86-specific intrinsics only behind such a check.
 
-## NetWasm Reporting Helper Inlining
+## NetWasm
 
-In `SortSpan`, the four helpers that report observed comparisons request aggressive inlining only when the build defines `NETWASM`. The NetWasm SDK defines this symbol. Standard .NET builds keep the inlining heuristics of the compiler. The symbol changes only inlining hints. It does not change comparisons, callback order, buffer identities, or bounds checks.
+SortVivo compiles the library sources with the NetWasm SDK, which defines `NETWASM`. NetWasm removes less abstraction than RyuJIT, so a form that costs nothing in RyuJIT can dominate a sort there. The rules below are for code on the unobserved path. Each is neutral in RyuJIT unless it says otherwise.
 
-The hints apply only when the NetWasm SDK builds the library sources. A precompiled standard .NET assembly does not get them. Do not define `NETWASM` for the standard .NET browser runtime to force the hints. Check this decision again after an SDK or runtime upgrade, and after a change to the reporting path.
+- **Pass `SortSpan` by `in` to a helper that is inlined into a loop.** By value, NetWasm copies the structure at every call, also after it inlines the helper. A helper that measures slower in RyuJIT keeps the by-value parameter.
+- **Do not take the address of a local on a hot path.** NetWasm keeps that local in memory. Use `Unsafe.BitCast` to reinterpret a value. `BooleanBits.ToByte` turns a `bool` into 0 or 1; it keeps the by-address form for RyuJIT, where the other form made Quadsort slower.
+- **Give a vector operation constant lane permutations and masks.** WebAssembly permutes lanes by a constant in one instruction and computes a permutation that is not constant.
+- **Leave a loop through its condition or through one kind of exit.** NetWasm compiles some loops that break from several places, or that leave nested loops with `goto`, into a dispatch loop over state numbers.
+- **Keep an observed operation a call.** A call on the context is expanded into every context type at each call site. Under `NETWASM`, the reporting helpers of `SortSpan` are therefore not inlined, so their code exists once. This makes the engine smaller and leaves the unobserved path unchanged. Standard .NET builds inline them or keep the compiler's heuristics.
+
+`NETWASM` changes only inlining hints and the form of a conversion. It does not change comparisons, callback order, buffer identities, or bounds checks. A precompiled standard .NET assembly does not get these forms. Do not define `NETWASM` for the standard .NET browser runtime to force them. Check these rules again after a NetWasm or .NET upgrade.
+
+Lessons learned:
+
+- Replacing `_comparer is IComparableComparer` with `default(TComparer) is IComparableComparer` looks equivalent and is not: RyuJIT then chose other branch forms, and Ternary heapsort and Natural merge sort became much slower. NetWasm gained nothing from it.
+- `NetWasmManagedInliningHints=IgnoreAggressive` was the faster setting with NetWasm 0.14. With 0.16 it leaves one-line accessors of `SortSpan` as calls, and `Auto` is the faster setting.
+- With the x86-only tiers removed, the remaining gap of Driftsort to native was its partition helper, not the missing AVX-512 tier.
+- A race that sorts one input repeatedly lets the branch predictor learn it. Branchy sorts then rank above branchless ones that beat them on fresh inputs. `SortBuffers` gives every invocation its own seed for this reason.
 
 ## Non-goals
 

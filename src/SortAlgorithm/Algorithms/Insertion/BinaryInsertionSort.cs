@@ -234,7 +234,7 @@ public static class BinaryInsertionSort
     /// ensuring that tmp is inserted after all equal elements, preserving their original order.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int BinarySearch<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, T tmp, int first, int index)
+    private static int BinarySearch<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, T tmp, int first, int index)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

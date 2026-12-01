@@ -185,7 +185,7 @@ public static class BatcherOddEvenMergeSort
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void CompareAndSwap<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int i, int j)
+    private static void CompareAndSwap<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int i, int j)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

@@ -34,7 +34,7 @@ internal static class FloatingPointUtils
     /// <param name="end">Ending index (exclusive)</param>
     /// <returns>The end of the isolated NaN prefix, or begin when preprocessing does not apply.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int MoveNaNsToFront<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int begin, int end)
+    public static int MoveNaNsToFront<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int begin, int end)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

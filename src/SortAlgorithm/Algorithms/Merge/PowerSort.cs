@@ -363,7 +363,7 @@ public static class PowerSort
     /// Reverses the elements in the range [lo..hi].
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Reverse<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int lo, int hi)
+    private static void Reverse<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int lo, int hi)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

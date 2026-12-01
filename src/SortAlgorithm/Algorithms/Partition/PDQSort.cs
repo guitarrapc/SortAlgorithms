@@ -470,7 +470,7 @@ public static class PDQSort
     /// successfully sort and return true.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool PartialInsertionSort<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int begin, int end)
+    private static bool PartialInsertionSort<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int begin, int end)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -507,7 +507,7 @@ public static class PDQSort
     /// Sorts 3 elements at positions a, b, c.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Sort3<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int a, int b, int c)
+    private static void Sort3<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int a, int b, int c)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

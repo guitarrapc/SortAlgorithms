@@ -408,7 +408,7 @@ public static class RotateMergeSort
     /// Reverses a subarray in-place using swaps.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Reverse<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int left, int right)
+    private static void Reverse<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int left, int right)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -763,7 +763,7 @@ public static class RotateMergeSortRecursive
     /// Reverses a subarray in-place using swaps.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Reverse<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int left, int right)
+    private static void Reverse<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int left, int right)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

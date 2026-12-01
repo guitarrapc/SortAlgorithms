@@ -153,7 +153,7 @@ public static class InsertionSort
     /// <param name="first">The inclusive start index of the range to sort.</param>
     /// <param name="last">The exclusive end index of the range to sort.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void SortCore<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int first, int last)
+    internal static void SortCore<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int first, int last)
         where TComparer : IComparer<T>
         where TContext : ISortContext
         => SortCore(s, first, last, first);
@@ -191,7 +191,7 @@ public static class InsertionSort
     /// is inlined.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void SortCore<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int first, int last, int start)
+    internal static void SortCore<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int first, int last, int start)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -297,7 +297,7 @@ public static class InsertionSort
     /// announce the handoff as a scope phase, and a consumer sees the element operations underneath it.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void UnguardedSortCore<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int first, int last)
+    internal static void UnguardedSortCore<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int first, int last)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

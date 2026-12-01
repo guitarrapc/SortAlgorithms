@@ -229,7 +229,7 @@ internal static class SelectionVectorScan
 
     /// <summary>Reduces the lanes to their minimum.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static T LaneMinimum<T, TComparer, TContext, TLanes, TVec>(SortSpan<T, TComparer, TContext> s, TVec lanes)
+    static T LaneMinimum<T, TComparer, TContext, TLanes, TVec>(in SortSpan<T, TComparer, TContext> s, TVec lanes)
         where TComparer : IComparer<T>
         where TContext : ISortContext
         where TLanes : struct, IVectorLanes<TVec, T>
@@ -237,7 +237,7 @@ internal static class SelectionVectorScan
 
     /// <summary>Reduces the lanes to their maximum.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static T LaneMaximum<T, TComparer, TContext, TLanes, TVec>(SortSpan<T, TComparer, TContext> s, TVec lanes)
+    static T LaneMaximum<T, TComparer, TContext, TLanes, TVec>(in SortSpan<T, TComparer, TContext> s, TVec lanes)
         where TComparer : IComparer<T>
         where TContext : ISortContext
         where TLanes : struct, IVectorLanes<TVec, T>
@@ -249,7 +249,7 @@ internal static class SelectionVectorScan
     /// <see cref="FoldLanes"/> together.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static Vector128<T> FoldTo128<T, TComparer, TContext, TVec>(SortSpan<T, TComparer, TContext> s, TVec lanes, bool max)
+    static Vector128<T> FoldTo128<T, TComparer, TContext, TVec>(in SortSpan<T, TComparer, TContext> s, TVec lanes, bool max)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -279,7 +279,7 @@ internal static class SelectionVectorScan
 
     /// <summary>Reduces the lanes of a 128-bit vector one lane at a time, a comparison of two held values per lane after the first.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static T FoldLanes<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, Vector128<T> lanes, bool max)
+    static T FoldLanes<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, Vector128<T> lanes, bool max)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

@@ -384,7 +384,7 @@ public static class BlockMergeSort
     // Sorting network swap (stable via order tracking)
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void NetworkSwap<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, Span<byte> order, int offset, int x, int y)
+    static void NetworkSwap<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, Span<byte> order, int offset, int x, int y)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -900,7 +900,7 @@ public static class BlockMergeSort
     // Binary search helpers
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static int BinaryFirst<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, T value, BlockRange range)
+    static int BinaryFirst<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, T value, BlockRange range)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -920,7 +920,7 @@ public static class BlockMergeSort
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static int BinaryLast<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, T value, BlockRange range)
+    static int BinaryLast<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, T value, BlockRange range)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -1008,7 +1008,7 @@ public static class BlockMergeSort
     // Block swap
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void BlockSwap<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int start1, int start2, int blockSize)
+    static void BlockSwap<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int start1, int start2, int blockSize)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -1032,7 +1032,7 @@ public static class BlockMergeSort
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void Reverse<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int lo, int hi)
+    static void Reverse<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int lo, int hi)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

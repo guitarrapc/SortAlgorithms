@@ -351,7 +351,7 @@ public static class PDQSortBranchless
     /// The comparison result as an addend. The bool-to-byte reinterpretation compiles to setcc, so the add has no data-dependent branch.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static nint Flag(bool value) => Unsafe.As<bool, byte>(ref value);
+    private static nint Flag(bool value) => BooleanBits.ToByte(value);
 
     /// <summary>
     /// Classifies <paramref name="count"/> elements from <paramref name="first"/> upward: stores every offset, and advances the count
@@ -754,7 +754,7 @@ public static class PDQSortBranchless
     /// successfully sort and return true. Identical to PDQSort.PartialInsertionSort.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool PartialInsertionSort<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int begin, int end)
+    private static bool PartialInsertionSort<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int begin, int end)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -791,7 +791,7 @@ public static class PDQSortBranchless
     /// Sorts 3 elements at positions a, b, c.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Sort3<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int a, int b, int c)
+    private static void Sort3<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int a, int b, int c)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

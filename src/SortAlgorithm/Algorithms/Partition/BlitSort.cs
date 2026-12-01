@@ -191,7 +191,7 @@ public static class BlitSort
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static int Bit(bool value) => Unsafe.As<bool, byte>(ref value);
+    static int Bit(bool value) => BooleanBits.ToByte(value);
 
     /// <summary>
     /// Hands a[p..p + n) to quadsort with the shared swap memory, announcing the delegation.
@@ -597,7 +597,7 @@ public static class BlitSort
     /// One element of the default partition: written to both destinations, and the cursor of the side it belongs to advances.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void DefaultStep<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> a, int pa, SortSpan<T, TComparer, TContext> w, T piv, ref int i, ref int m)
+    static void DefaultStep<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> a, int pa, in SortSpan<T, TComparer, TContext> w, T piv, ref int i, ref int m)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -653,7 +653,7 @@ public static class BlitSort
     /// One element of the reverse partition: written to both destinations, and the cursor of the side it belongs to advances.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void ReverseStep<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> a, int pa, SortSpan<T, TComparer, TContext> w, T piv, ref int i, ref int m)
+    static void ReverseStep<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> a, int pa, in SortSpan<T, TComparer, TContext> w, T piv, ref int i, ref int m)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

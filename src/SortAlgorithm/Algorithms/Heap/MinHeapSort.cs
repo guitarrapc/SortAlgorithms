@@ -146,7 +146,7 @@ public static class MinHeapSort
     /// <param name="first">The inclusive start index of the range to sort.</param>
     /// <param name="last">The exclusive end index of the range to sort.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void SortCore<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int first, int last)
+    internal static void SortCore<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int first, int last)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -212,7 +212,7 @@ public static class MinHeapSort
     /// <param name="offset">The starting index offset for the heap within the span.</param>
     /// <param name="value">The value to sift down from the root position. Passed by the caller to avoid a redundant Read inside this method.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Heapify<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int root, int size, int offset, T value)
+    private static void Heapify<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int root, int size, int offset, T value)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -292,7 +292,7 @@ public static class MinHeapSort
     /// Floating-point types keep the branch for the reason given in <see cref="HeapSort"/>'s LargerChild.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int SmallerChild<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int left, int end)
+    private static int SmallerChild<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int left, int end)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -310,7 +310,7 @@ public static class MinHeapSort
     /// Used to convert the descending order produced by min-heap extraction into ascending order.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Reverse<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int lo, int hi)
+    private static void Reverse<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int lo, int hi)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

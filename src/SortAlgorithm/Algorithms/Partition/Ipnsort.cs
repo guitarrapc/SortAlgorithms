@@ -481,7 +481,7 @@ public static class Ipnsort
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void PartitionLoopBody<T, TComparer, TContext>(
-        SortSpan<T, TComparer, TContext> s, int right, T pivot, bool equalGoesLeft,
+        in SortSpan<T, TComparer, TContext> s, int right, T pivot, bool equalGoesLeft,
         ref int gapPos, ref int numLt, int lo)
         where TComparer : IComparer<T>
         where TContext : ISortContext
@@ -617,7 +617,7 @@ public static class Ipnsort
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int Median3<T, TComparer, TContext>(
-        SortSpan<T, TComparer, TContext> s, int a, int b, int c)
+        in SortSpan<T, TComparer, TContext> s, int a, int b, int c)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -851,7 +851,7 @@ public static class Ipnsort
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void SwapIfLess<T, TComparer, TContext>(
-        SortSpan<T, TComparer, TContext> s, int b, int aPos, int bPos)
+        in SortSpan<T, TComparer, TContext> s, int b, int aPos, int bPos)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -1088,7 +1088,7 @@ public static class Ipnsort
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void MinMaxLocal<T, TComparer, TContext>(
-        SortSpan<T, TComparer, TContext> s, ref T a, ref T b)
+        in SortSpan<T, TComparer, TContext> s, ref T a, ref T b)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -1269,8 +1269,8 @@ public static class Ipnsort
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void CheckCursorsMet<T, TComparer, TContext>(
-        SortSpan<T, TComparer, TContext> src, int srcStart, int len,
-        SortSpan<T, TComparer, TContext> dst, int dstStart,
+        in SortSpan<T, TComparer, TContext> src, int srcStart, int len,
+        in SortSpan<T, TComparer, TContext> dst, int dstStart,
         int left, int leftRev, int right, int rightRev)
         where TComparer : IComparer<T>
         where TContext : ISortContext
@@ -1308,7 +1308,7 @@ public static class Ipnsort
             var lv = src.Read(left);
             var rv = src.Read(right);
             var takeLeft = !src.IsLessThan(rv, lv);
-            var bl = (int)Unsafe.As<bool, byte>(ref takeLeft);
+            var bl = (int)BooleanBits.ToByte(takeLeft);
             dst.Write(d, MergeSelect(src, takeLeft, lv, rv));
             left += bl;
             right += bl ^ 1;
@@ -1318,7 +1318,7 @@ public static class Ipnsort
             var lvRev = src.Read(leftRev);
             var rvRev = src.Read(rightRev);
             var takeRight = !src.IsLessThan(rvRev, lvRev);
-            var br = (int)Unsafe.As<bool, byte>(ref takeRight);
+            var br = (int)BooleanBits.ToByte(takeRight);
             dst.Write(dRev, MergeSelect(src, takeRight, rvRev, lvRev));
             rightRev -= br;
             leftRev -= br ^ 1;
@@ -1347,7 +1347,7 @@ public static class Ipnsort
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static T MergeSelect<T, TComparer, TContext>(
-        SortSpan<T, TComparer, TContext> s, bool takeA, T a, T b)
+        in SortSpan<T, TComparer, TContext> s, bool takeA, T a, T b)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -1358,7 +1358,7 @@ public static class Ipnsort
             if (Unsafe.SizeOf<T>() == sizeof(int)
                 && (typeof(T) == typeof(int) || typeof(T) == typeof(uint) || typeof(T) == typeof(float)))
             {
-                var mask = -(int)Unsafe.As<bool, byte>(ref takeA);
+                var mask = -(int)BooleanBits.ToByte(takeA);
                 var av = Unsafe.As<T, int>(ref a);
                 var bv = Unsafe.As<T, int>(ref b);
                 var sel = bv ^ ((av ^ bv) & mask);
@@ -1367,7 +1367,7 @@ public static class Ipnsort
             if (Unsafe.SizeOf<T>() == sizeof(long)
                 && (typeof(T) == typeof(long) || typeof(T) == typeof(ulong) || typeof(T) == typeof(double)))
             {
-                var mask = -(long)Unsafe.As<bool, byte>(ref takeA);
+                var mask = -(long)BooleanBits.ToByte(takeA);
                 var av = Unsafe.As<T, long>(ref a);
                 var bv = Unsafe.As<T, long>(ref b);
                 var sel = bv ^ ((av ^ bv) & mask);
@@ -1376,13 +1376,13 @@ public static class Ipnsort
             if (Unsafe.SizeOf<T>() == sizeof(short)
                 && (typeof(T) == typeof(short) || typeof(T) == typeof(ushort) || typeof(T) == typeof(Half)))
             {
-                var mask = -(int)Unsafe.As<bool, byte>(ref takeA);
+                var mask = -(int)BooleanBits.ToByte(takeA);
                 var sel = (short)(Unsafe.As<T, short>(ref b) ^ ((Unsafe.As<T, short>(ref a) ^ Unsafe.As<T, short>(ref b)) & mask));
                 return Unsafe.As<short, T>(ref sel);
             }
             if (typeof(T) == typeof(byte) || typeof(T) == typeof(sbyte))
             {
-                var mask = -(int)Unsafe.As<bool, byte>(ref takeA);
+                var mask = -(int)BooleanBits.ToByte(takeA);
                 var sel = (byte)(Unsafe.As<T, byte>(ref b) ^ ((Unsafe.As<T, byte>(ref a) ^ Unsafe.As<T, byte>(ref b)) & mask));
                 return Unsafe.As<byte, T>(ref sel);
             }

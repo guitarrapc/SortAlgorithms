@@ -243,7 +243,7 @@ public static class NaturalMergeSort
     /// Used to convert a strictly descending run into ascending order.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void ReverseRun<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int lo, int hi)
+    private static void ReverseRun<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int lo, int hi)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -287,8 +287,7 @@ public static class NaturalMergeSort
                 if (s.IsLessOrEqual(leftValue, rightValue))
                 {
                     s.Write(k++, leftValue);
-                    // The rest of the right run is already in place
-                    if (++l == leftLength) return;
+                    if (++l == leftLength) break;
                     leftValue = b.Read(l);
                 }
                 else
@@ -298,7 +297,8 @@ public static class NaturalMergeSort
                     rightValue = s.Read(r);
                 }
             }
-            b.CopyTo(l, s, k, leftLength - l);
+            // The rest of the right run is already in place
+            if (l < leftLength) b.CopyTo(l, s, k, leftLength - l);
         }
         else
         {
@@ -315,8 +315,7 @@ public static class NaturalMergeSort
                 if (s.IsLessOrEqual(leftValue, rightValue))
                 {
                     s.Write(k--, rightValue);
-                    // The rest of the left run is already in place
-                    if (--r < 0) return;
+                    if (--r < 0) break;
                     rightValue = b.Read(r);
                 }
                 else
@@ -326,7 +325,8 @@ public static class NaturalMergeSort
                     leftValue = s.Read(l);
                 }
             }
-            b.CopyTo(0, s, left, r + 1);
+            // The rest of the left run is already in place
+            if (r >= 0) b.CopyTo(0, s, left, r + 1);
         }
     }
 }

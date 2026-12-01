@@ -222,7 +222,7 @@ public static class TournamentSort
     /// the left contestant, which is what makes the sort stable.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int TournamentWinner<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int first, int a, int b, int sentinel)
+    private static int TournamentWinner<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int first, int a, int b, int sentinel)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -236,7 +236,7 @@ public static class TournamentSort
     /// recomputing each internal node along the path.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void ReplayPath<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int first, Span<int> tree, int leaf, int sentinel)
+    private static void ReplayPath<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int first, Span<int> tree, int leaf, int sentinel)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -250,7 +250,7 @@ public static class TournamentSort
     /// Writes a value to the winner tree and notifies the context (for visualization tracking).
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void WriteTree<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, Span<int> tree, int index, int value)
+    private static void WriteTree<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, Span<int> tree, int index, int value)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

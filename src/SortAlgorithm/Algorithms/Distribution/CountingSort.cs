@@ -196,7 +196,7 @@ public static class CountingSort
     /// Core counting sort implementation.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void CountSort<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, Span<int> keys, SortSpan<T, TComparer, TContext> tempSpan, Span<int> countArray, int min)
+    private static void CountSort<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, Span<int> keys, in SortSpan<T, TComparer, TContext> tempSpan, Span<int> countArray, int min)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

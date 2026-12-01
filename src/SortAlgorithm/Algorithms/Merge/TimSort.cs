@@ -295,7 +295,7 @@ public static class TimSort
     /// Reverses the elements in the range [lo..hi].
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Reverse<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int lo, int hi)
+    private static void Reverse<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int lo, int hi)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -314,7 +314,7 @@ public static class TimSort
     /// Strictly descending runs are reversed to become ascending.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int CountRunAndMakeAscending<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int lo, int hi)
+    private static int CountRunAndMakeAscending<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int lo, int hi)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

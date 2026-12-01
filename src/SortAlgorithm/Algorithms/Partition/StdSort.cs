@@ -684,7 +684,7 @@ public static class StdSort
         for (var j = 0; j < size; j++)
         {
             var r = s.IsElementGreaterOrEqual(iter, pivot);
-            bitset |= (ulong)Unsafe.As<bool, byte>(ref r) << j;
+            bitset |= (ulong)BooleanBits.ToByte(r) << j;
             iter++;
         }
         return bitset;
@@ -706,7 +706,7 @@ public static class StdSort
         for (var j = 0; j < size; j++)
         {
             var r = s.IsElementLessThan(iter, pivot);
-            bitset |= (ulong)Unsafe.As<bool, byte>(ref r) << j;
+            bitset |= (ulong)BooleanBits.ToByte(r) << j;
             iter--;
         }
         return bitset;

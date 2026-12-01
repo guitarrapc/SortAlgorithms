@@ -455,7 +455,7 @@ public static class FlatStableSort
 
     /// <summary>Reverses elements in <paramref name="s"/>[<paramref name="lo"/>..<paramref name="hi"/>] in-place.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Reverse<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int lo, int hi)
+    private static void Reverse<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int lo, int hi)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -477,7 +477,7 @@ public static class FlatStableSort
     /// so the insertion point is <em>after</em> any equal values.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int UpperBound<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int first, int last, T value)
+    private static int UpperBound<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int first, int last, T value)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -506,7 +506,7 @@ public static class FlatStableSort
     /// so the insertion point is <em>before</em> any equal values.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int LowerBound<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int first, int last, T value)
+    private static int LowerBound<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int first, int last, T value)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

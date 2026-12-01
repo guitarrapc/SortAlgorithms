@@ -157,7 +157,7 @@ public static class FunSort
     /// equal values are ordered by position, so x ≤ a[m] holds for an equal a[m] exactly when i ≤ m.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int Search<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int i)
+    private static int Search<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int i)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

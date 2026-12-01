@@ -187,7 +187,8 @@ public static class MergeSort
         // The head that was not taken stays in its local instead of being read again.
         var leftValue = b.Read(l);
         var rightValue = s.Read(r);
-        while (true)
+        // NetWasm compiles a loop that breaks from both branches into a dispatch loop, so the right partition's exit is the condition.
+        do
         {
             // Stability: use <= to take from left when equal
             if (s.IsLessOrEqual(leftValue, rightValue))
@@ -200,10 +201,9 @@ public static class MergeSort
             else
             {
                 s.Write(k++, rightValue);
-                if (++r > right) break;
-                rightValue = s.Read(r);
+                if (++r <= right) rightValue = s.Read(r);
             }
-        }
+        } while (r <= right);
 
         // Copy remaining elements from buffer (left partition)
         b.CopyTo(l, s, k, leftLength - l);

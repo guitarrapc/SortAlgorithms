@@ -251,6 +251,38 @@ public static class SkaSort
         => (int)((radixKey.GetKey(value) >> shift) & RadixMask);
 
     /// <summary>
+    /// Moves each element into its bucket: walks the free slots of each bucket in turn and swaps an element of another bucket into that
+    /// bucket's next free slot. The last bucket is never walked.
+    /// </summary>
+    static void Permute<T, TRadixKey, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, TRadixKey radixKey, int start, int length, int shift, Span<int> offsets, Span<int> ends, Span<byte> buckets)
+        where TRadixKey : struct, IRadixKeySelector<T>
+        where TComparer : IComparer<T>
+        where TContext : ISortContext
+    {
+        var lastListed = buckets.Length - 1;
+        var lastElement = length - 1;
+        for (var current = 0; current < lastListed; current++)
+        {
+            var currentBucket = (int)buckets[current];
+            var pos = offsets[currentBucket];
+            var bucketEnd = ends[currentBucket];
+            while (pos != bucketEnd)
+            {
+                var d = Digit(radixKey, s.Read(start + pos), shift);
+                if (d == currentBucket)
+                {
+                    pos++;
+                    if (pos == lastElement) return;
+                }
+                else
+                {
+                    s.Swap(start + pos, start + offsets[d]++);
+                }
+            }
+        }
+    }
+
+    /// <summary>
     /// Distributes a range of <see cref="StdSortThreshold"/> to <see cref="AmericanFlagSortThreshold"/> - 1 elements by American flag sort,
     /// then sorts each bucket by the next byte.
     /// </summary>
@@ -289,41 +321,9 @@ public static class SkaSort
                 ReportBuckets(s, start, offsets, ends, buckets[..bucketCount]);
             s.Context.OnPhase(SortPhase.SkaSortAmericanFlag, start, start + length - 1);
 
-            var current = 0;
-            var currentBucket = (int)buckets[0];
-            var lastListed = bucketCount - 1;
-            var pos = 0;
-            var bucketEnd = ends[currentBucket];
-            var lastElement = length - 1;
-            while (true)
-            {
-                var d = Digit(radixKey, s.Read(start + pos), shift);
-                if (d == currentBucket)
-                {
-                    pos++;
-                    if (pos == lastElement) break;
-                    if (pos == bucketEnd)
-                    {
-                        // Move on to the next bucket that still has a free slot. The last one is never walked.
-                        do
-                        {
-                            current++;
-                            if (current == lastListed) goto Recurse;
-                            currentBucket = buckets[current];
-                        } while (offsets[currentBucket] == ends[currentBucket]);
-
-                        pos = offsets[currentBucket];
-                        bucketEnd = ends[currentBucket];
-                    }
-                }
-                else
-                {
-                    s.Swap(start + pos, start + offsets[d]++);
-                }
-            }
+            Permute(s, radixKey, start, length, shift, offsets, ends, buckets[..bucketCount]);
         }
 
-    Recurse:
         if (digit == 0) return;
 
         var bucketStart = 0;
@@ -426,7 +426,7 @@ public static class SkaSort
     /// Returns whether the bucket still has free slots.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static bool WalkBucket<T, TRadixKey, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, TRadixKey radixKey, int start, int shift, Span<int> offsets, ReadOnlySpan<int> ends, int bucket)
+    static bool WalkBucket<T, TRadixKey, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, TRadixKey radixKey, int start, int shift, Span<int> offsets, ReadOnlySpan<int> ends, int bucket)
         where TRadixKey : struct, IRadixKeySelector<T>
         where TComparer : IComparer<T>
         where TContext : ISortContext
@@ -445,7 +445,7 @@ public static class SkaSort
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void PlaceSlot<T, TRadixKey, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, TRadixKey radixKey, int start, int shift, Span<int> offsets, int pos)
+    static void PlaceSlot<T, TRadixKey, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, TRadixKey radixKey, int start, int shift, Span<int> offsets, int pos)
         where TRadixKey : struct, IRadixKeySelector<T>
         where TComparer : IComparer<T>
         where TContext : ISortContext

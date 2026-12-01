@@ -192,7 +192,7 @@ public static class FluxSort
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static int Bit(bool value) => Unsafe.As<bool, byte>(ref value);
+    static int Bit(bool value) => BooleanBits.ToByte(value);
 
     /// <summary>
     /// Hands a[p..p + n) to quadsort with the shared swap memory, announcing the delegation.
@@ -434,7 +434,7 @@ public static class FluxSort
     /// <c>trim_four</c>: leaves the middle two of four values in <paramref name="v1"/> and <paramref name="v2"/>.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void TrimFour<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, ref T v0, ref T v1, ref T v2, ref T v3)
+    static void TrimFour<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, ref T v0, ref T v1, ref T v2, ref T v3)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -604,7 +604,7 @@ public static class FluxSort
     /// One element of the reverse partition: written to both destinations, and the cursor of the side it belongs to advances.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void ReverseStep<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> a, int pa, SortSpan<T, TComparer, TContext> w, int piv, ref int i, ref int m)
+    static void ReverseStep<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> a, int pa, in SortSpan<T, TComparer, TContext> w, int piv, ref int i, ref int m)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -668,8 +668,8 @@ public static class FluxSort
     /// One element of the default partition: written to both destinations, and the cursor of the side it belongs to advances.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void PartitionStep<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> a, int pa, SortSpan<T, TComparer, TContext> w,
-        SortSpan<T, TComparer, TContext> src, int ps, int piv, ref int i, ref int m)
+    static void PartitionStep<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> a, int pa, in SortSpan<T, TComparer, TContext> w,
+        in SortSpan<T, TComparer, TContext> src, int ps, int piv, ref int i, ref int m)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

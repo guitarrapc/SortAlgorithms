@@ -249,7 +249,7 @@ public static class WeakHeapSort
     /// This is the fundamental comparison operation of weak heap sort.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Merge<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int offset, Span<ulong> r, int i, int j)
+    private static void Merge<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int offset, Span<ulong> r, int i, int j)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -267,7 +267,7 @@ public static class WeakHeapSort
     /// </summary>
     /// <returns>The root element after the merge.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static T MergeWithRoot<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int offset, Span<ulong> r, int j, T top)
+    private static T MergeWithRoot<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int offset, Span<ulong> r, int j, T top)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

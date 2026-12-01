@@ -1746,7 +1746,7 @@ public static class Glidesort
     {
         var val = leftInMain ? s.Read(fwdI) : t.Read(fwdI);
         var less = partitionLeft ? s.IsLessOrEqual(val, pivot) : s.IsLessThan(val, pivot);
-        var b = (int)Unsafe.As<bool, byte>(ref less);
+        var b = (int)BooleanBits.ToByte(less);
         s.Write(destFront, val);
         t.Write(scrFront, val);
         destFront += b;
@@ -1764,7 +1764,7 @@ public static class Glidesort
     {
         var val = rightInMain ? s.Read(bwdI) : t.Read(bwdI);
         var less = partitionLeft ? s.IsLessOrEqual(val, pivot) : s.IsLessThan(val, pivot);
-        var b = (int)Unsafe.As<bool, byte>(ref less);
+        var b = (int)BooleanBits.ToByte(less);
         s.Write(destBack, val);
         t.Write(scrBack, val);
         destBack -= b ^ 1;

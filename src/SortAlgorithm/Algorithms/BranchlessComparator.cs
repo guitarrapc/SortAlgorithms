@@ -20,7 +20,7 @@ internal static class BranchlessComparator
     /// <paramref name="upper"/>, always writing both.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void Ascending<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int lower, int upper)
+    public static void Ascending<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int lower, int upper)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -40,7 +40,7 @@ internal static class BranchlessComparator
     /// <paramref name="upper"/>, always writing both.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void Descending<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int lower, int upper)
+    public static void Descending<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int lower, int upper)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -80,7 +80,7 @@ internal static class BranchlessComparator
     /// general-purpose register on the way to memory, and the sorts measured slower.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void WriteMinMax<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int lower, int upper, int minAt, int maxAt)
+    private static void WriteMinMax<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int lower, int upper, int minAt, int maxAt)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

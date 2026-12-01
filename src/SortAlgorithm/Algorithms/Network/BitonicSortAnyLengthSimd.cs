@@ -220,7 +220,7 @@ public static class BitonicSortAnyLengthSimd
     /// The W comparators (lower + k, upper + k), as the minimum and maximum of the two vectors.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void CompareVectors<T, TComparer, TContext, TLanes, TVec>(SortSpan<T, TComparer, TContext> s, int lower, int upper, bool ascending)
+    static void CompareVectors<T, TComparer, TContext, TLanes, TVec>(in SortSpan<T, TComparer, TContext> s, int lower, int upper, bool ascending)
         where TComparer : IComparer<T>
         where TContext : ISortContext
         where TLanes : struct, IBitonicLanes<TVec, T>
@@ -278,7 +278,7 @@ public static class BitonicSortAnyLengthSimd
     /// given direction.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static TVec Level<T, TComparer, TContext, TLanes, TVec>(SortSpan<T, TComparer, TContext> s, TVec v, int log2Block, bool ascending)
+    static TVec Level<T, TComparer, TContext, TLanes, TVec>(in SortSpan<T, TComparer, TContext> s, TVec v, int log2Block, bool ascending)
         where TComparer : IComparer<T>
         where TContext : ISortContext
         where TLanes : struct, IBitonicLanes<TVec, T>
@@ -296,7 +296,7 @@ public static class BitonicSortAnyLengthSimd
     /// block and to the other lane in a block that <paramref name="descending"/> selects.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static TVec Step<T, TComparer, TContext, TLanes, TVec>(SortSpan<T, TComparer, TContext> s, TVec v, int distance, TVec descending)
+    static TVec Step<T, TComparer, TContext, TLanes, TVec>(in SortSpan<T, TComparer, TContext> s, TVec v, int distance, TVec descending)
         where TComparer : IComparer<T>
         where TContext : ISortContext
         where TLanes : struct, IBitonicLanes<TVec, T>
@@ -339,7 +339,7 @@ public static class BitonicSortAnyLengthSimd
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void Module<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int lower, int upper, bool ascending)
+    static void Module<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int lower, int upper, bool ascending)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

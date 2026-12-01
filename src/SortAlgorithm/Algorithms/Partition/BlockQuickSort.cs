@@ -601,7 +601,7 @@ public static class BlockQuickSort
 
     /// <summary>The reference's <c>sort_pair</c>: orders two elements with one comparison.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void SortPair<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int i1, int i2)
+    private static void SortPair<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int i1, int i2)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

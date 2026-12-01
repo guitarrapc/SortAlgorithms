@@ -591,7 +591,7 @@ public static class SpreadSort
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     static bool IsSortedOrFindExtremes<T, TRadixKey, TComparer, TContext>(
-        SortSpan<T, TComparer, TContext> s,
+        in SortSpan<T, TComparer, TContext> s,
         TRadixKey radixKey,
         int first, int last,
         out ulong minKey, out ulong maxKey)
@@ -644,7 +644,7 @@ public static class SpreadSort
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     static void ReportKeyCompare<T, TComparer, TContext>(
-        SortSpan<T, TComparer, TContext> s, int i, int j, ulong keyI, ulong keyJ)
+        in SortSpan<T, TComparer, TContext> s, int i, int j, ulong keyI, ulong keyJ)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
