@@ -71,22 +71,23 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     /// Whether a primitive type is compared by its natural order, which the comparisons below do without the comparer. It stands for
     /// <c>_comparer is IComparableComparer</c>, whose result only a primitive type uses. NetWasm copies the comparer to a stack frame of its
     /// own for that test, and in a loop it entered and left the frame at every comparison. A test of the types alone needs no copy.
+    /// <see cref="NumberComparer{T}"/> orders the integer types the same way.
     /// </summary>
     private static bool IsNaturalPrimitive
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
-            if (typeof(T) == typeof(byte)) return typeof(TComparer) == typeof(ComparableComparer<byte>);
-            if (typeof(T) == typeof(sbyte)) return typeof(TComparer) == typeof(ComparableComparer<sbyte>);
-            if (typeof(T) == typeof(ushort)) return typeof(TComparer) == typeof(ComparableComparer<ushort>);
-            if (typeof(T) == typeof(short)) return typeof(TComparer) == typeof(ComparableComparer<short>);
-            if (typeof(T) == typeof(uint)) return typeof(TComparer) == typeof(ComparableComparer<uint>);
-            if (typeof(T) == typeof(int)) return typeof(TComparer) == typeof(ComparableComparer<int>);
-            if (typeof(T) == typeof(ulong)) return typeof(TComparer) == typeof(ComparableComparer<ulong>);
-            if (typeof(T) == typeof(long)) return typeof(TComparer) == typeof(ComparableComparer<long>);
-            if (typeof(T) == typeof(nuint)) return typeof(TComparer) == typeof(ComparableComparer<nuint>);
-            if (typeof(T) == typeof(nint)) return typeof(TComparer) == typeof(ComparableComparer<nint>);
+            if (typeof(T) == typeof(byte)) return typeof(TComparer) == typeof(ComparableComparer<byte>) || typeof(TComparer) == typeof(NumberComparer<byte>);
+            if (typeof(T) == typeof(sbyte)) return typeof(TComparer) == typeof(ComparableComparer<sbyte>) || typeof(TComparer) == typeof(NumberComparer<sbyte>);
+            if (typeof(T) == typeof(ushort)) return typeof(TComparer) == typeof(ComparableComparer<ushort>) || typeof(TComparer) == typeof(NumberComparer<ushort>);
+            if (typeof(T) == typeof(short)) return typeof(TComparer) == typeof(ComparableComparer<short>) || typeof(TComparer) == typeof(NumberComparer<short>);
+            if (typeof(T) == typeof(uint)) return typeof(TComparer) == typeof(ComparableComparer<uint>) || typeof(TComparer) == typeof(NumberComparer<uint>);
+            if (typeof(T) == typeof(int)) return typeof(TComparer) == typeof(ComparableComparer<int>) || typeof(TComparer) == typeof(NumberComparer<int>);
+            if (typeof(T) == typeof(ulong)) return typeof(TComparer) == typeof(ComparableComparer<ulong>) || typeof(TComparer) == typeof(NumberComparer<ulong>);
+            if (typeof(T) == typeof(long)) return typeof(TComparer) == typeof(ComparableComparer<long>) || typeof(TComparer) == typeof(NumberComparer<long>);
+            if (typeof(T) == typeof(nuint)) return typeof(TComparer) == typeof(ComparableComparer<nuint>) || typeof(TComparer) == typeof(NumberComparer<nuint>);
+            if (typeof(T) == typeof(nint)) return typeof(TComparer) == typeof(ComparableComparer<nint>) || typeof(TComparer) == typeof(NumberComparer<nint>);
             if (typeof(T) == typeof(float)) return typeof(TComparer) == typeof(ComparableComparer<float>);
             if (typeof(T) == typeof(double)) return typeof(TComparer) == typeof(ComparableComparer<double>);
             if (typeof(T) == typeof(Half)) return typeof(TComparer) == typeof(ComparableComparer<Half>);
