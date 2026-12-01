@@ -322,7 +322,7 @@ public static class QuadSort
     /// inside a loop to a branch.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void WritePair<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> a, int i, int swap, T l, T r)
+    static void WritePair<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> a, int i, int swap, T l, T r)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -734,7 +734,7 @@ public static class QuadSort
 
     /// <summary><c>parity_merge_two</c>: merges the sorted pairs src[ps..ps + 2) and src[ps + 2..ps + 4) into dst[pd..pd + 4).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void ParityMergeTwo<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> src, int ps, in SortSpan<T, TComparer, TContext> dst, int pd)
+    static void ParityMergeTwo<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> src, int ps, SortSpan<T, TComparer, TContext> dst, int pd)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -753,7 +753,7 @@ public static class QuadSort
 
     /// <summary><c>parity_merge_four</c>: merges the sorted runs src[ps..ps + 4) and src[ps + 4..ps + 8) into dst[pd..pd + 8).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void ParityMergeFour<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> src, int ps, in SortSpan<T, TComparer, TContext> dst, int pd)
+    static void ParityMergeFour<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> src, int ps, SortSpan<T, TComparer, TContext> dst, int pd)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -1386,7 +1386,7 @@ public static class QuadSort
     /// The backward merge's cross swap: the last elements of both runs go out as a pair in either order, then one more merge step.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void BackwardCrossSwap<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> a, ref int tpa, ref int tpl, in SortSpan<T, TComparer, TContext> w, ref int tpr)
+    static void BackwardCrossSwap<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> a, ref int tpa, ref int tpl, SortSpan<T, TComparer, TContext> w, ref int tpr)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
@@ -1586,7 +1586,7 @@ public static class QuadSort
 
     /// <summary>One step of the in-place rotation: four elements, one under each cursor, move one place around a cycle.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void FourWayCycle<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> a, ref int pta, ref int ptb, ref int ptc, ref int ptd)
+    static void FourWayCycle<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> a, ref int pta, ref int ptb, ref int ptc, ref int ptd)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {

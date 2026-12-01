@@ -437,12 +437,14 @@ public static class SimdMergeSort
         }
 
         // The merges below hold the vectors of a network in locals, not in a span: the JIT keeps a span's vectors in memory, and storing a
-        // vector and loading it back at each stage of the network made the 512-bit path slower than the 256-bit one.
+        // vector and loading it back at each stage of the network made the 512-bit path slower than the 256-bit one. NetWasm also keeps a
+        // vector passed by reference in memory, so the networks compute on locals, take the vectors inside a stage by value, and write
+        // their results once at the end.
 
         /// <summary>
         /// Merges a group whose units are two vectors, each merge advancing one network in turn.
         /// </summary>
-        static void MergeGroupTwoVectors(in SortSpan<T, TComparer, TContext> src, in SortSpan<T, TComparer, TContext> dst, Span<MergeState> states, int n)
+        static void MergeGroupTwoVectors(SortSpan<T, TComparer, TContext> src, SortSpan<T, TComparer, TContext> dst, Span<MergeState> states, int n)
         {
             var k = TLanes.Count;
             Unsafe.SkipInit(out Vectors4<TVec> carryBuffer);
@@ -507,7 +509,7 @@ public static class SimdMergeSort
         /// <summary>
         /// Merges one pair with units of four vectors.
         /// </summary>
-        static void MergeFourVectors(in SortSpan<T, TComparer, TContext> src, in SortSpan<T, TComparer, TContext> dst, ref MergeState s, int n)
+        static void MergeFourVectors(SortSpan<T, TComparer, TContext> src, SortSpan<T, TComparer, TContext> dst, ref MergeState s, int n)
         {
             var k = TLanes.Count;
             // c holds the first unit, then the kept upper half; the unit at p is merged with it.
@@ -555,7 +557,7 @@ public static class SimdMergeSort
         /// <summary>
         /// Merges a group whose units are single vectors, each merge advancing one network in turn.
         /// </summary>
-        static void MergeGroupOneVector(in SortSpan<T, TComparer, TContext> src, in SortSpan<T, TComparer, TContext> dst, Span<MergeState> states, int n)
+        static void MergeGroupOneVector(SortSpan<T, TComparer, TContext> src, SortSpan<T, TComparer, TContext> dst, Span<MergeState> states, int n)
         {
             var k = TLanes.Count;
             Unsafe.SkipInit(out Vectors4<TVec> carryBuffer);
@@ -576,8 +578,7 @@ public static class SimdMergeSort
                         var second = Load(src, s.Y, n);
                         s.X += k;
                         s.Y += k;
-                        Network(src, first, second, out low, out var high);
-                        carries[j] = high;
+                        Network(src, first, second, out low, out carries[j]);
                         s.Step = 1;
                     }
                     else
@@ -600,8 +601,7 @@ public static class SimdMergeSort
                             active--;
                             continue;
                         }
-                        Network(src, carries[j], loaded, out low, out var high);
-                        carries[j] = high;
+                        Network(src, carries[j], loaded, out low, out carries[j]);
                     }
 
                     Store(dst, s.Out, n, low);
@@ -619,9 +619,25 @@ public static class SimdMergeSort
         {
             var reversed = TLanes.Partner(b, TLanes.Count - 1);
             if (typeof(TContext) != typeof(NullContext)) s.ReportHeldLaneCompares(TLanes.Count, TLanes.LessBits(a, reversed), TLanes.GreaterBits(a, reversed));
-            low = TLanes.Min(a, reversed);
-            high = TLanes.Max(a, reversed);
-            CleanLanes(s, ref low, ref high);
+            var lo = TLanes.Min(a, reversed);
+            var hi = TLanes.Max(a, reversed);
+            if (TLanes.Count >= 16)
+            {
+                lo = CleanLanes(s, lo, 8);
+                hi = CleanLanes(s, hi, 8);
+            }
+            if (TLanes.Count >= 8)
+            {
+                lo = CleanLanes(s, lo, 4);
+                hi = CleanLanes(s, hi, 4);
+            }
+            if (TLanes.Count >= 4)
+            {
+                lo = CleanLanes(s, lo, 2);
+                hi = CleanLanes(s, hi, 2);
+            }
+            low = CleanLanes(s, lo, 1);
+            high = CleanLanes(s, hi, 1);
         }
 
         /// <summary>
@@ -633,16 +649,39 @@ public static class SimdMergeSort
         static void Network(in SortSpan<T, TComparer, TContext> s, ref TVec c0, ref TVec c1, TVec b0, TVec b1, out TVec low0, out TVec low1)
         {
             var k = TLanes.Count;
-            low0 = c0;
-            low1 = c1;
-            c0 = TLanes.Partner(b1, k - 1);
-            c1 = TLanes.Partner(b0, k - 1);
-            Exchange(s, ref low0, ref c0);
-            Exchange(s, ref low1, ref c1);
-
-            Exchange(s, ref low0, ref low1);
-            Exchange(s, ref c0, ref c1);
-            CleanLanes(s, ref low0, ref low1, ref c0, ref c1);
+            var l0 = c0;
+            var l1 = c1;
+            var h0 = TLanes.Partner(b1, k - 1);
+            var h1 = TLanes.Partner(b0, k - 1);
+            Exchange(s, ref l0, ref h0);
+            Exchange(s, ref l1, ref h1);
+            Exchange(s, ref l0, ref l1);
+            Exchange(s, ref h0, ref h1);
+            if (TLanes.Count >= 16)
+            {
+                l0 = CleanLanes(s, l0, 8);
+                l1 = CleanLanes(s, l1, 8);
+                h0 = CleanLanes(s, h0, 8);
+                h1 = CleanLanes(s, h1, 8);
+            }
+            if (TLanes.Count >= 8)
+            {
+                l0 = CleanLanes(s, l0, 4);
+                l1 = CleanLanes(s, l1, 4);
+                h0 = CleanLanes(s, h0, 4);
+                h1 = CleanLanes(s, h1, 4);
+            }
+            if (TLanes.Count >= 4)
+            {
+                l0 = CleanLanes(s, l0, 2);
+                l1 = CleanLanes(s, l1, 2);
+                h0 = CleanLanes(s, h0, 2);
+                h1 = CleanLanes(s, h1, 2);
+            }
+            low0 = CleanLanes(s, l0, 1);
+            low1 = CleanLanes(s, l1, 1);
+            c0 = CleanLanes(s, h0, 1);
+            c1 = CleanLanes(s, h1, 1);
         }
 
         /// <summary>
@@ -655,107 +694,79 @@ public static class SimdMergeSort
             out TVec low0, out TVec low1, out TVec low2, out TVec low3)
         {
             var k = TLanes.Count;
-            low0 = c0;
-            low1 = c1;
-            low2 = c2;
-            low3 = c3;
-            c0 = TLanes.Partner(b3, k - 1);
-            c1 = TLanes.Partner(b2, k - 1);
-            c2 = TLanes.Partner(b1, k - 1);
-            c3 = TLanes.Partner(b0, k - 1);
-            Exchange(s, ref low0, ref c0);
-            Exchange(s, ref low1, ref c1);
-            Exchange(s, ref low2, ref c2);
-            Exchange(s, ref low3, ref c3);
-
-            Exchange(s, ref low0, ref low2);
-            Exchange(s, ref low1, ref low3);
-            Exchange(s, ref c0, ref c2);
-            Exchange(s, ref c1, ref c3);
-            Exchange(s, ref low0, ref low1);
-            Exchange(s, ref low2, ref low3);
-            Exchange(s, ref c0, ref c1);
-            Exchange(s, ref c2, ref c3);
-            CleanLanes(s, ref low0, ref low1, ref low2, ref low3, ref c0, ref c1, ref c2, ref c3);
-        }
-
-        /// <summary>The stages at distances K/2, …, 1 inside four vectors, each stage applied to them in order.</summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        static void CleanLanes(in SortSpan<T, TComparer, TContext> s, ref TVec v0, ref TVec v1, ref TVec v2, ref TVec v3)
-        {
-            if (TLanes.Count >= 16) CleanLanes(s, 8, ref v0, ref v1, ref v2, ref v3);
-            if (TLanes.Count >= 8) CleanLanes(s, 4, ref v0, ref v1, ref v2, ref v3);
-            if (TLanes.Count >= 4) CleanLanes(s, 2, ref v0, ref v1, ref v2, ref v3);
-            CleanLanes(s, 1, ref v0, ref v1, ref v2, ref v3);
-        }
-
-        /// <summary>The stages at distances K/2, …, 1 inside eight vectors, each stage applied to them in order.</summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        static void CleanLanes(in SortSpan<T, TComparer, TContext> s, ref TVec v0, ref TVec v1, ref TVec v2, ref TVec v3,
-            ref TVec v4, ref TVec v5, ref TVec v6, ref TVec v7)
-        {
+            var l0 = c0;
+            var l1 = c1;
+            var l2 = c2;
+            var l3 = c3;
+            var h0 = TLanes.Partner(b3, k - 1);
+            var h1 = TLanes.Partner(b2, k - 1);
+            var h2 = TLanes.Partner(b1, k - 1);
+            var h3 = TLanes.Partner(b0, k - 1);
+            Exchange(s, ref l0, ref h0);
+            Exchange(s, ref l1, ref h1);
+            Exchange(s, ref l2, ref h2);
+            Exchange(s, ref l3, ref h3);
+            Exchange(s, ref l0, ref l2);
+            Exchange(s, ref l1, ref l3);
+            Exchange(s, ref h0, ref h2);
+            Exchange(s, ref h1, ref h3);
+            Exchange(s, ref l0, ref l1);
+            Exchange(s, ref l2, ref l3);
+            Exchange(s, ref h0, ref h1);
+            Exchange(s, ref h2, ref h3);
             if (TLanes.Count >= 16)
             {
-                CleanLanes(s, 8, ref v0, ref v1, ref v2, ref v3);
-                CleanLanes(s, 8, ref v4, ref v5, ref v6, ref v7);
+                l0 = CleanLanes(s, l0, 8);
+                l1 = CleanLanes(s, l1, 8);
+                l2 = CleanLanes(s, l2, 8);
+                l3 = CleanLanes(s, l3, 8);
+                h0 = CleanLanes(s, h0, 8);
+                h1 = CleanLanes(s, h1, 8);
+                h2 = CleanLanes(s, h2, 8);
+                h3 = CleanLanes(s, h3, 8);
             }
             if (TLanes.Count >= 8)
             {
-                CleanLanes(s, 4, ref v0, ref v1, ref v2, ref v3);
-                CleanLanes(s, 4, ref v4, ref v5, ref v6, ref v7);
+                l0 = CleanLanes(s, l0, 4);
+                l1 = CleanLanes(s, l1, 4);
+                l2 = CleanLanes(s, l2, 4);
+                l3 = CleanLanes(s, l3, 4);
+                h0 = CleanLanes(s, h0, 4);
+                h1 = CleanLanes(s, h1, 4);
+                h2 = CleanLanes(s, h2, 4);
+                h3 = CleanLanes(s, h3, 4);
             }
             if (TLanes.Count >= 4)
             {
-                CleanLanes(s, 2, ref v0, ref v1, ref v2, ref v3);
-                CleanLanes(s, 2, ref v4, ref v5, ref v6, ref v7);
+                l0 = CleanLanes(s, l0, 2);
+                l1 = CleanLanes(s, l1, 2);
+                l2 = CleanLanes(s, l2, 2);
+                l3 = CleanLanes(s, l3, 2);
+                h0 = CleanLanes(s, h0, 2);
+                h1 = CleanLanes(s, h1, 2);
+                h2 = CleanLanes(s, h2, 2);
+                h3 = CleanLanes(s, h3, 2);
             }
-            CleanLanes(s, 1, ref v0, ref v1, ref v2, ref v3);
-            CleanLanes(s, 1, ref v4, ref v5, ref v6, ref v7);
-        }
-
-        /// <summary>One stage at lane distance <paramref name="d"/> inside four vectors, in order.</summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        static void CleanLanes(in SortSpan<T, TComparer, TContext> s, int d, ref TVec v0, ref TVec v1, ref TVec v2, ref TVec v3)
-        {
-            CleanLanes(s, ref v0, d);
-            CleanLanes(s, ref v1, d);
-            CleanLanes(s, ref v2, d);
-            CleanLanes(s, ref v3, d);
+            low0 = CleanLanes(s, l0, 1);
+            low1 = CleanLanes(s, l1, 1);
+            low2 = CleanLanes(s, l2, 1);
+            low3 = CleanLanes(s, l3, 1);
+            c0 = CleanLanes(s, h0, 1);
+            c1 = CleanLanes(s, h1, 1);
+            c2 = CleanLanes(s, h2, 1);
+            c3 = CleanLanes(s, h3, 1);
         }
 
         /// <summary>
-        /// The stages at distances K/2, …, 1 inside the vectors, each applied to <paramref name="low"/> and then to <paramref name="high"/>.
-        /// The distances are constants, so each stage's permutation and mask are too.
+        /// One stage inside a vector at lane distance <paramref name="d"/>: the smaller of each pair to the lower lane. The distances are
+        /// constants at every call, so each stage's permutation and mask are too.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        static void CleanLanes(in SortSpan<T, TComparer, TContext> s, ref TVec low, ref TVec high)
-        {
-            if (TLanes.Count >= 16)
-            {
-                CleanLanes(s, ref low, 8);
-                CleanLanes(s, ref high, 8);
-            }
-            if (TLanes.Count >= 8)
-            {
-                CleanLanes(s, ref low, 4);
-                CleanLanes(s, ref high, 4);
-            }
-            if (TLanes.Count >= 4)
-            {
-                CleanLanes(s, ref low, 2);
-                CleanLanes(s, ref high, 2);
-            }
-            CleanLanes(s, ref low, 1);
-            CleanLanes(s, ref high, 1);
-        }
-
-        /// <summary>One stage inside a vector at lane distance <paramref name="d"/>: the smaller of each pair to the lower lane.</summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        static void CleanLanes(in SortSpan<T, TComparer, TContext> s, ref TVec v, int d)
+        static TVec CleanLanes(in SortSpan<T, TComparer, TContext> s, TVec v, int d)
         {
             var partner = TLanes.Partner(v, d);
             if (typeof(TContext) != typeof(NullContext)) s.ReportSelectedHeldLaneCompares(TLanes.LanesWithout(d), TLanes.LessBits(v, partner), TLanes.GreaterBits(v, partner));
-            v = TLanes.Select(TLanes.Upper(d), TLanes.Max(v, partner), TLanes.Min(v, partner));
+            return TLanes.Select(TLanes.Upper(d), TLanes.Max(v, partner), TLanes.Min(v, partner));
         }
 
         /// <summary>A comparator between two vectors: the lane minima to <paramref name="lo"/> and the maxima to <paramref name="hi"/>.</summary>

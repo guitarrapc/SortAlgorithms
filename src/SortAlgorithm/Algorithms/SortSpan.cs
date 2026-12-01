@@ -245,6 +245,8 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         }
 #if DEBUG
         return _span[i]; // TEMP: bounds check for debugging OOB
+#elif NETWASM
+        return Load((nint)(uint)i);
 #else
         // (nint)(uint) zero-extends the index (non-negative by contract).
         // Unsafe.Add(ref, int) sign-extends, emitting a movsxd per access; the unsigned cast
@@ -268,6 +270,8 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         }
 #if DEBUG
         _span[i] = value; // TEMP: bounds check for debugging OOB
+#elif NETWASM
+        Store((nint)(uint)i, value);
 #else
         Unsafe.Add(ref _ref, (nint)(uint)i) = value;
 #endif
@@ -287,7 +291,11 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         {
             ReportRead(_context, _offset + (int)i, _bufferId);
         }
+#if NETWASM && !DEBUG
+        return Load(i);
+#else
         return ReadUnobserved(i);
+#endif
     }
 
     /// <summary>
@@ -302,6 +310,8 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         }
 #if DEBUG
         _span[(int)i] = value;
+#elif NETWASM
+        Store(i, value);
 #else
         Unsafe.Add(ref _ref, i) = value;
 #endif
@@ -597,6 +607,30 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         return _comparer.Compare(a, b) >= 0;
 #endif
     }
+
+#if NETWASM
+    // NetWasm checks a reference for null before it reads or writes through it, and unaligned accesses have no check. The base of a span
+    // with an element to access is never null. The comparisons that hand their elements back keep the checked read: the unaligned one
+    // made NetWasm hold those elements in memory. Standard .NET has no such check and must not pay for another inlining level.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private T Load(nint i)
+        => RuntimeHelpers.IsReferenceOrContainsReferences<T>()
+            ? Unsafe.Add(ref _ref, i)
+            : Unsafe.ReadUnaligned<T>(ref Unsafe.As<T, byte>(ref Unsafe.Add(ref _ref, i)));
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Store(nint i, T value)
+    {
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+        {
+            Unsafe.Add(ref _ref, i) = value;
+        }
+        else
+        {
+            Unsafe.WriteUnaligned(ref Unsafe.As<T, byte>(ref Unsafe.Add(ref _ref, i)), value);
+        }
+    }
+#endif
 
     // Announcements of an observed operation. Only instantiations with an observing context call them. NetWasm expands a call on
     // the context into every context type at each call site, so there they stay calls and the code exists once.

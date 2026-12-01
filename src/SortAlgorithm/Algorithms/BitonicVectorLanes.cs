@@ -1,6 +1,7 @@
 ﻿using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.Wasm;
 
 namespace SortAlgorithm.Algorithms;
 
@@ -160,9 +161,19 @@ internal readonly struct BitonicLanes128<T> : IBitonicLanes<Vector128<T>, T>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector128<T> Partner(Vector128<T> v, int partner)
     {
-        // WebAssembly permutes lanes by a constant in one instruction, but computes a permutation that is not constant.
+        // A permutation that is not a constant is slow in WebAssembly, so each one is written out.
         var x = v.AsInt32();
-        return (partner * (Unsafe.SizeOf<T>() / 4)) switch
+        var distance = partner * (Unsafe.SizeOf<T>() / 4);
+
+        // A constant permutation still loads its 16 indices there. Exchanging halves and shifting need none.
+        if (PackedSimd.IsSupported && distance != 3)
+        {
+            return distance == 1
+                ? ((x.AsInt64() << 32) | (x.AsInt64() >>> 32)).As<long, T>()
+                : Vector128.Create(x.GetUpper(), x.GetLower()).As<int, T>();
+        }
+
+        return distance switch
         {
             1 => Vector128.Shuffle(x, Vector128.Create(1, 0, 3, 2)).As<int, T>(),
             2 => Vector128.Shuffle(x, Vector128.Create(2, 3, 0, 1)).As<int, T>(),
