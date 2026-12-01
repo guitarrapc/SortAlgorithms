@@ -568,7 +568,9 @@ public static class StdSort
     /// - By partition invariant, all elements in [first, last) are >= pivot
     /// - Therefore, pivot at (first - 1) serves as the sentinel
     /// </summary>
+#if !NETWASM
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+#endif
     private static void InsertionSortUnguarded<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int first, int last)
         where TComparer : IComparer<T>
         where TContext : ISortContext

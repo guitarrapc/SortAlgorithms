@@ -263,7 +263,9 @@ public static class BinaryTreeSort
     /// <summary>
     /// Allocates a new arena node, caches <paramref name="value"/>, and records its creation for visualization.
     /// </summary>
+#if !NETWASM
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+#endif
     private static int CreateNode<T, TContext>(Span<Node<T>> arena, T value, ref int nodeCount, TContext context)
         where TContext : ISortContext
     {

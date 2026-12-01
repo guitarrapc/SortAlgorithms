@@ -444,7 +444,9 @@ public static class DestswapStableQuickSort
     /// Below <see cref="PSEUDO_MEDIAN_REC_THRESHOLD"/> the pivot is the median of the three elements at a, b and c; from it on each region
     /// is reduced recursively by <see cref="Median3RecIdx"/>. Below 8 elements the regions are empty, and c is the last element.
     /// </summary>
+#if !NETWASM
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+#endif
     private static T SelectPivot<T, TComparer, TContext>(
         in SortSpan<T, TComparer, TContext> s, in SortSpan<T, TComparer, TContext> t,
         bool leftInMain, int leftOff, int leftLen,

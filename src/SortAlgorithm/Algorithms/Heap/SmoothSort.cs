@@ -280,7 +280,9 @@ public static class SmoothSort
     /// <param name="b">Current Leonardo number L(k)</param>
     /// <param name="c">Previous Leonardo number L(k-1)</param>
     /// <param name="r">Root position of the heap</param>
+#if !NETWASM
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+#endif
     private static void Trinkle<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int p, int b, int c, int r)
         where TComparer : IComparer<T>
         where TContext : ISortContext

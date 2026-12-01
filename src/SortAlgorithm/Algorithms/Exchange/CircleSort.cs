@@ -116,7 +116,9 @@ public static class CircleSort
         while (swapped);
     }
 
+#if !NETWASM
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+#endif
     static bool CircleSortCore<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int lo, int hi, int depth)
         where TComparer : IComparer<T>
         where TContext : ISortContext

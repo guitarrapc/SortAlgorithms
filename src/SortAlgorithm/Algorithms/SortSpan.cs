@@ -66,6 +66,35 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     /// </summary>
     public TContext Context => _context;
 
+#if NETWASM
+    /// <summary>
+    /// Whether a primitive type is compared by its natural order, which the comparisons below do without the comparer. It stands for
+    /// <c>_comparer is IComparableComparer</c>, whose result only a primitive type uses. NetWasm copies the comparer to a stack frame of its
+    /// own for that test, and in a loop it entered and left the frame at every comparison. A test of the types alone needs no copy.
+    /// </summary>
+    private static bool IsNaturalPrimitive
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get
+        {
+            if (typeof(T) == typeof(byte)) return typeof(TComparer) == typeof(ComparableComparer<byte>);
+            if (typeof(T) == typeof(sbyte)) return typeof(TComparer) == typeof(ComparableComparer<sbyte>);
+            if (typeof(T) == typeof(ushort)) return typeof(TComparer) == typeof(ComparableComparer<ushort>);
+            if (typeof(T) == typeof(short)) return typeof(TComparer) == typeof(ComparableComparer<short>);
+            if (typeof(T) == typeof(uint)) return typeof(TComparer) == typeof(ComparableComparer<uint>);
+            if (typeof(T) == typeof(int)) return typeof(TComparer) == typeof(ComparableComparer<int>);
+            if (typeof(T) == typeof(ulong)) return typeof(TComparer) == typeof(ComparableComparer<ulong>);
+            if (typeof(T) == typeof(long)) return typeof(TComparer) == typeof(ComparableComparer<long>);
+            if (typeof(T) == typeof(nuint)) return typeof(TComparer) == typeof(ComparableComparer<nuint>);
+            if (typeof(T) == typeof(nint)) return typeof(TComparer) == typeof(ComparableComparer<nint>);
+            if (typeof(T) == typeof(float)) return typeof(TComparer) == typeof(ComparableComparer<float>);
+            if (typeof(T) == typeof(double)) return typeof(TComparer) == typeof(ComparableComparer<double>);
+            if (typeof(T) == typeof(Half)) return typeof(TComparer) == typeof(ComparableComparer<Half>);
+            return false;
+        }
+    }
+#endif
+
     /// <summary>
     /// Whether comparisons use the natural order of one of the primitive types that this span compares directly. That order is a
     /// consistent total order. The JIT folds the value to a constant for each instantiation.
@@ -469,7 +498,11 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         // For value type TComparer the JIT constant-folds this 'is' check at specialization time:
         // true when TComparer is ComparableComparer<T>, false otherwise — no runtime overhead.
         // The guard is required so that custom comparers (e.g. reverse order) are never bypassed.
+#if NETWASM
+        if (IsNaturalPrimitive)
+#else
         if (_comparer is IComparableComparer)
+#endif
         {
             if (typeof(T) == typeof(byte)) return Unsafe.BitCast<T, byte>(a) < Unsafe.BitCast<T, byte>(b);
             if (typeof(T) == typeof(sbyte)) return Unsafe.BitCast<T, sbyte>(a) < Unsafe.BitCast<T, sbyte>(b);
@@ -510,7 +543,11 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         // For value type TComparer the JIT constant-folds this 'is' check at specialization time:
         // true when TComparer is ComparableComparer<T>, false otherwise — no runtime overhead.
         // The guard is required so that custom comparers (e.g. reverse order) are never bypassed.
+#if NETWASM
+        if (IsNaturalPrimitive)
+#else
         if (_comparer is IComparableComparer)
+#endif
         {
             if (typeof(T) == typeof(byte)) return Unsafe.BitCast<T, byte>(a) <= Unsafe.BitCast<T, byte>(b);
             if (typeof(T) == typeof(sbyte)) return Unsafe.BitCast<T, sbyte>(a) <= Unsafe.BitCast<T, sbyte>(b);
@@ -549,7 +586,11 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
 #if DEBUG
         return _comparer.Compare(a, b) > 0; // TEMP: bounds check for debugging OOB
 #else
+#if NETWASM
+        if (IsNaturalPrimitive)
+#else
         if (_comparer is IComparableComparer)
+#endif
         {
             if (typeof(T) == typeof(byte)) return Unsafe.BitCast<T, byte>(a) > Unsafe.BitCast<T, byte>(b);
             if (typeof(T) == typeof(sbyte)) return Unsafe.BitCast<T, sbyte>(a) > Unsafe.BitCast<T, sbyte>(b);
@@ -588,7 +629,11 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
 #if DEBUG
         return _comparer.Compare(a, b) >= 0; // TEMP: bounds check for debugging OOB
 #else
+#if NETWASM
+        if (IsNaturalPrimitive)
+#else
         if (_comparer is IComparableComparer)
+#endif
         {
             if (typeof(T) == typeof(byte)) return Unsafe.BitCast<T, byte>(a) >= Unsafe.BitCast<T, byte>(b);
             if (typeof(T) == typeof(sbyte)) return Unsafe.BitCast<T, sbyte>(a) >= Unsafe.BitCast<T, sbyte>(b);
@@ -1177,7 +1222,11 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsNaturalFloatingNaN(T value)
     {
+#if NETWASM
+        if (typeof(TContext) == typeof(NullContext) && IsNaturalPrimitive)
+#else
         if (typeof(TContext) == typeof(NullContext) && _comparer is IComparableComparer)
+#endif
         {
             if (typeof(T) == typeof(float)) return (Unsafe.BitCast<T, uint>(value) & 0x7fff_ffffU) > 0x7f80_0000U;
             if (typeof(T) == typeof(double)) return (Unsafe.BitCast<T, ulong>(value) & 0x7fff_ffff_ffff_ffffUL) > 0x7ff0_0000_0000_0000UL;
@@ -1195,7 +1244,11 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     {
         if (typeof(TContext) != typeof(NullContext)) return ReportCompareElement(i, value, out element) > 0;
         element = ReadUnobserved(i);
+#if NETWASM
+        if (IsNaturalPrimitive)
+#else
         if (_comparer is IComparableComparer)
+#endif
         {
             if (typeof(T) == typeof(float)) return valueIsNaN
                 ? !float.IsNaN(Unsafe.BitCast<T, float>(element))
@@ -1224,7 +1277,11 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     {
         if (typeof(TContext) != typeof(NullContext)) return ReportCompareElement(i, value, out _) < 0;
         var element = ReadUnobserved(i);
+#if NETWASM
+        if (IsNaturalPrimitive)
+#else
         if (_comparer is IComparableComparer)
+#endif
         {
             if (typeof(T) == typeof(float)) return valueIsNaN ? false : !(Unsafe.BitCast<T, float>(element) >= Unsafe.BitCast<T, float>(value));
             if (typeof(T) == typeof(double)) return valueIsNaN ? false : !(Unsafe.BitCast<T, double>(element) >= Unsafe.BitCast<T, double>(value));
@@ -1239,7 +1296,11 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     {
         if (typeof(TContext) != typeof(NullContext)) return ReportCompareElement(i, value, out _) <= 0;
         var element = ReadUnobserved(i);
+#if NETWASM
+        if (IsNaturalPrimitive)
+#else
         if (_comparer is IComparableComparer)
+#endif
         {
             if (typeof(T) == typeof(float)) return valueIsNaN ? float.IsNaN(Unsafe.BitCast<T, float>(element)) : !(Unsafe.BitCast<T, float>(element) > Unsafe.BitCast<T, float>(value));
             if (typeof(T) == typeof(double)) return valueIsNaN ? double.IsNaN(Unsafe.BitCast<T, double>(element)) : !(Unsafe.BitCast<T, double>(element) > Unsafe.BitCast<T, double>(value));
@@ -1254,7 +1315,11 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     {
         if (typeof(TContext) != typeof(NullContext)) return ReportCompareValue(value, i, out _) < 0;
         var element = ReadUnobserved(i);
+#if NETWASM
+        if (IsNaturalPrimitive)
+#else
         if (_comparer is IComparableComparer)
+#endif
         {
             if (typeof(T) == typeof(float)) return valueIsNaN ? !float.IsNaN(Unsafe.BitCast<T, float>(element)) : Unsafe.BitCast<T, float>(value) < Unsafe.BitCast<T, float>(element);
             if (typeof(T) == typeof(double)) return valueIsNaN ? !double.IsNaN(Unsafe.BitCast<T, double>(element)) : Unsafe.BitCast<T, double>(value) < Unsafe.BitCast<T, double>(element);
@@ -1269,7 +1334,11 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     {
         if (typeof(TContext) != typeof(NullContext)) return ReportCompareValue(value, i, out _) <= 0;
         var element = ReadUnobserved(i);
+#if NETWASM
+        if (IsNaturalPrimitive)
+#else
         if (_comparer is IComparableComparer)
+#endif
         {
             if (typeof(T) == typeof(float)) return valueIsNaN ? true : Unsafe.BitCast<T, float>(value) <= Unsafe.BitCast<T, float>(element);
             if (typeof(T) == typeof(double)) return valueIsNaN ? true : Unsafe.BitCast<T, double>(value) <= Unsafe.BitCast<T, double>(element);
@@ -1284,7 +1353,11 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     {
         if (typeof(TContext) != typeof(NullContext)) return ReportCompareValue(value, i, out _) > 0;
         var element = ReadUnobserved(i);
+#if NETWASM
+        if (IsNaturalPrimitive)
+#else
         if (_comparer is IComparableComparer)
+#endif
         {
             if (typeof(T) == typeof(float)) return valueIsNaN ? false : !(Unsafe.BitCast<T, float>(value) <= Unsafe.BitCast<T, float>(element));
             if (typeof(T) == typeof(double)) return valueIsNaN ? false : !(Unsafe.BitCast<T, double>(value) <= Unsafe.BitCast<T, double>(element));
@@ -1299,7 +1372,11 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     {
         if (typeof(TContext) != typeof(NullContext)) return ReportCompareValue(value, i, out _) >= 0;
         var element = ReadUnobserved(i);
+#if NETWASM
+        if (IsNaturalPrimitive)
+#else
         if (_comparer is IComparableComparer)
+#endif
         {
             if (typeof(T) == typeof(float)) return valueIsNaN ? float.IsNaN(Unsafe.BitCast<T, float>(element)) : !(Unsafe.BitCast<T, float>(value) < Unsafe.BitCast<T, float>(element));
             if (typeof(T) == typeof(double)) return valueIsNaN ? double.IsNaN(Unsafe.BitCast<T, double>(element)) : !(Unsafe.BitCast<T, double>(value) < Unsafe.BitCast<T, double>(element));
@@ -1313,7 +1390,11 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     public void WithPreparedKey<TLoop>(T key, ref TLoop loop)
         where TLoop : struct, IPreparedKeyLoop<T, TComparer, TContext>
     {
+#if NETWASM
+        if (typeof(TContext) != typeof(NullContext) || !IsNaturalPrimitive ||
+#else
         if (typeof(TContext) != typeof(NullContext) || _comparer is not IComparableComparer ||
+#endif
             !KeyPreparation<T>.Enabled(TLoop.Kind))
             loop.Run<ComparerKeyOrder>(this, key);
         else if (IsPreparedKeyNaN(key, TLoop.Kind))
