@@ -1,4 +1,4 @@
-import { d3, PATTERNS, PATTERN_SHORT, PATTERN_HEAD, fmtT, fmtX, esc, svg, logTicks, showTip, hideTip, selectEl, geo, leagueSizes as sizesForLeagues, defaultLeague, intro, foldFilters, chartWidth, SCALING, homeOf, KEYED, anchorBase, placeLabels } from "../lib.js";
+import { d3, PATTERNS, PATTERN_SHORT, PATTERN_HEAD, fmtT, fmtX, esc, svg, logTicks, showTip, hideTip, selectEl, geo, leagueSizes as sizesForLeagues, defaultLeague, intro, foldFilters, chartWidth, isExtra, homeOf, KEYED, anchorBase, placeLabels } from "../lib.js";
 
 // How the input pattern changes each algorithm's time. x is the time on Random against the reference. y is the time on the other
 // patterns against the algorithm's own time on Random, so it does not repeat x. x × y is the time on those patterns against the
@@ -17,7 +17,7 @@ const shade = v => {
 export function render(root, { run, params, setParams, onResize }) {
   const sizes = sizesForLeagues(run);
   const ref = run.reference, base = anchorBase(run);
-  const homes = run.categories.filter(c => c !== SCALING);
+  const homes = run.categories.filter(c => !isExtra(c));
   let n = sizes.includes(+params.n) ? +params.n : defaultLeague(run);
   let yMode = Y_MODES.some(([v]) => v === params.y) ? params.y : "mean";
   let cls = homes.includes(params.c) ? params.c : "";
@@ -69,7 +69,7 @@ export function render(root, { run, params, setParams, onResize }) {
         if (!ps.length) continue;
         const bestP = d3.least(ps, p => ratios[p]), worstP = d3.greatest(ps, p => ratios[p]);
         rows.push({
-          c, m, id: c + "|" + m, home: c === SCALING ? homeOf(run, m) : c, ref: m === ref, rnd: rnd.mean,
+          c, m, id: c + "|" + m, home: isExtra(c) ? homeOf(run, m) : c, ref: m === ref, rnd: rnd.mean,
           x: refRnd ? rnd.mean / refRnd.mean : null, ratios, mean: geo(ps.map(p => ratios[p])), best: ratios[bestP], bestP, worst: ratios[worstP], worstP,
         });
       }

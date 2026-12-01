@@ -1,4 +1,4 @@
-import { d3, PATTERNS, PATTERN_SHORT, esc, svg, logTicks, showTip, hideTip, SER, anchorBase, anchorFactor, geo, fmtX, intro, foldFilters, chartWidth, seg, bindSeg, SCALING, homeOf, shortN, nearestLine, pickRadius, chartDialog, EXPAND_ICON, selectEl } from "../lib.js";
+import { d3, PATTERNS, PATTERN_SHORT, esc, svg, logTicks, showTip, hideTip, SER, anchorBase, anchorFactor, geo, fmtX, intro, foldFilters, chartWidth, seg, bindSeg, SMALL, SCALING, isExtra, homeOf, shortN, nearestLine, pickRadius, chartDialog, EXPAND_ICON, selectEl } from "../lib.js";
 
 // Chosen algorithms side by side across sizes, one small chart per input pattern, in the form papers use:
 // divided by n log₂ n, an n log n sort is flat, so where each algorithm sits reads directly.
@@ -15,8 +15,8 @@ const METRICS = {
 export function render(root, { run, params, setParams, onResize }) {
   const base = anchorBase(run);
   const ref = run.reference;
-  // An algorithm is chosen by its own class; the sizes the Scaling class adds extend the same line.
-  const homes = run.categories.filter(c => c !== SCALING);
+  // An algorithm is chosen by its own class; the sizes the Small and Scaling classes add extend the same line.
+  const homes = run.categories.filter(c => !isExtra(c));
   const known = new Set(homes.flatMap(c => run.methodsOf(c).filter(m => m !== ref).map(m => c + "|" + m)));
   const factors = new Map(run.categories.map(c => [c, base ? anchorFactor(run, c, base) ?? 1 : 1]));
   let metric = METRICS[params.y] ? params.y : "nlogn";
@@ -25,11 +25,11 @@ export function render(root, { run, params, setParams, onResize }) {
   (params.a != null ? params.a.split(",") : DEFAULTS).slice(0, MAX).forEach((id, i) => { if (known.has(id) && !slots.includes(id)) slots[i] = id; });
   // Complexity links here with add=: the algorithm joins the current set, replacing the last slot when all are taken.
   const [addC, addM] = (params.add ?? "").split("|");
-  const add = addC === SCALING ? homeOf(run, addM) + "|" + addM : params.add;
+  const add = isExtra(addC) ? homeOf(run, addM) + "|" + addM : params.add;
   if (known.has(add) && !slots.includes(add)) { const i = slots.indexOf(null); slots[i >= 0 ? i : MAX - 1] = add; }
-  const large = run.sizesOf(SCALING), small = Math.max(...homes.map(c => run.maxSize(c) ?? 0));
+  const large = run.sizesOf(SCALING), tiny = run.sizesOf(SMALL), low = Math.min(...homes.flatMap(c => run.sizesOf(c))), small = Math.max(...homes.map(c => run.maxSize(c) ?? 0));
   const sizeNote = large.length
-    ? `Every class measures n = ${run.allSizes[0]} to ${small}. The ${SCALING} class measures the algorithms that are not quadratic on any pattern again, from n = ${large[0]} to ${large.at(-1)} (${large.at(-1) * 4 / 1048576} MB of int input); those points continue each line. ${SCALING} shares no size with the other classes, so its times are not drift-corrected.`
+    ? `Every class measures n = ${low} to ${small}.${tiny.length ? ` The ${SMALL} class measures every algorithm again at n = ${tiny.join(", ")}.` : ""} The ${SCALING} class measures the algorithms that are not quadratic on any pattern again, from n = ${large[0]} to ${large.at(-1)} (${large.at(-1) * 4 / 1048576} MB of int input); those points continue each line. ${tiny.length ? `${SMALL} and ${SCALING} share` : `${SCALING} shares`} no size with the other classes, so ${tiny.length ? "their" : "its"} times are not drift-corrected.`
     : `The sizes are the ones the benchmark measures, n = ${run.allSizes[0]} to ${run.allSizes.at(-1)} int elements, which is at most ${run.allSizes.at(-1) * 4 / 1024} KB of input. Papers usually go on to millions of elements, where memory effects dominate; these charts cover only the small sizes.`;
 
   root.innerHTML = `
@@ -111,13 +111,13 @@ export function render(root, { run, params, setParams, onResize }) {
   let model = null;
   const build = () => {
     const M = METRICS[metric];
-    // The reference of the class that measured size n: the base class up to its largest size, Scaling beyond.
-    const refAt = (n, p) => run.get(base, ref, n, p)?.mean ?? (run.get(SCALING, ref, n, p)?.mean ?? NaN) * factors.get(SCALING);
+    // The reference of the class that measured size n: the base class, or Small below and Scaling beyond its sizes.
+    const refAt = (n, p) => [base, SMALL, SCALING].map(c => run.get(c, ref, n, p)?.mean * factors.get(c)).find(t => t > 0) ?? NaN;
     const value = (t, n, p) => { const r = refAt(n, p); return t > 0 && (metric !== "ref" || r > 0) ? M.f(t, n, r) : NaN; };
     const pointsOf = (c, m, p) => [
+      ...[SMALL, SCALING].flatMap(k => run.sizesOf(k).filter(n => !run.sizesOf(c).includes(n)).map(n => [n, run.get(k, m, n, p)?.mean * factors.get(k)])),
       ...run.sizesOf(c).map(n => [n, run.get(c, m, n, p)?.mean * factors.get(c)]),
-      ...run.sizesOf(SCALING).filter(n => !run.sizesOf(c).includes(n)).map(n => [n, run.get(SCALING, m, n, p)?.mean * factors.get(SCALING)]),
-    ].map(([n, t]) => ({ n, v: value(t, n, p) })).filter(q => q.v > 0);
+    ].sort((a, b) => a[0] - b[0]).map(([n, t]) => ({ n, v: value(t, n, p) })).filter(q => q.v > 0);
     const chosen = slots.map((id, i) => id && { id, i, c: parts(id)[0], m: parts(id)[1] }).filter(Boolean);
     const all = new Map(PATTERNS.map(p => [p, [
       ...chosen.map(s => ({ ...s, pts: pointsOf(s.c, s.m, p) })),

@@ -1,4 +1,4 @@
-import { d3, PATTERNS, fmtT, fmtX, esc, cvBadge, allocBadge, refChip, selectEl, caseKey, intro, foldFilters, defaultLeague, SCALING, homeOf } from "../lib.js";
+import { d3, PATTERNS, fmtT, fmtX, esc, cvBadge, allocBadge, refChip, selectEl, caseKey, intro, foldFilters, defaultLeague, isExtra, homeOf } from "../lib.js";
 
 // Every case of one (category, size, pattern) slice, sortable. "All categories" shows the whole size league.
 // On phones and tablets the table rows become two-line cards and a select replaces the sortable headers.
@@ -35,7 +35,7 @@ export function render(root, { run, params, setParams }) {
     if (c === "*") { const refs = list.filter(r => r.ref), keep = refs.find(r => r.c === "Partition") ?? refs[0]; list = list.filter(r => !r.ref || r === keep); }
     // The ratio divides by the reference row; a name filter can hide that row, so it is found first.
     const ref = list.find(r => r.ref);
-    const catOf = r => r.c === SCALING && !r.ref ? homeOf(run, r.m) : r.c;
+    const catOf = r => isExtra(r.c) && !r.ref ? homeOf(run, r.m) : r.c;
     list = list.filter(r => !q || r.m.toLowerCase().includes(q));
     if (!list.length) {
       host.innerHTML = `<p class="empty">Not measured. ${c !== "*" ? `${esc(c)} is measured at n = ${run.sizesOf(c).join(", ")}.` : ""}</p>`;

@@ -1,4 +1,4 @@
-import { d3, PATTERNS, PATTERN_SHORT, fmtX, esc, logTicks, geo, anchorBase, anchorFactor, pct, cvBadge, leagueSizes as sizesForLeagues, defaultLeague, SCALING, homeOf, shortN, intro, foldFilters, KEYED } from "../lib.js";
+import { d3, PATTERNS, PATTERN_SHORT, fmtX, esc, logTicks, geo, anchorBase, anchorFactor, pct, cvBadge, leagueSizes as sizesForLeagues, defaultLeague, SMALL, SCALING, isExtra, homeOf, shortN, intro, foldFilters, KEYED } from "../lib.js";
 
 // Overall ranking per size. Each league holds only algorithms measured at that size, so
 // O(n log n) and linear sorts are never ranked against each other at a size too small to separate them.
@@ -10,8 +10,8 @@ export function render(root, { run, params, setParams }) {
   let n = leagueSizes.includes(+params.n) ? +params.n : defaultLeague(run);
   const base = anchorBase(run);
   const ref = run.reference;
-  // A row measured by the Scaling class names the class the algorithm belongs to.
-  const cat = d => d.c === SCALING ? homeOf(run, d.m) : d.c;
+  // A row measured by the Small or Scaling class names the class the algorithm belongs to.
+  const cat = d => isExtra(d.c) ? homeOf(run, d.m) : d.c;
   let corrected = params.raw !== "1" && !!base;
   // Distribution sorts need integer keys, so a reader choosing a general-purpose sort can leave them out.
   let comparisonOnly = params.cmp === "1";
@@ -22,7 +22,7 @@ export function render(root, { run, params, setParams }) {
       <h2>Leagues</h2>
       ${intro(`Overall ranking at one input size, across all six input patterns. Left of the ×1 line is faster than ${esc(ref)}.`,
         `Score = geometric mean, over the six input patterns, of the algorithm's time divided by ${esc(ref)}'s time for that pattern. ×0.5 means half the time of ${esc(ref)} on average. The tick marks the algorithm's worst pattern, because a good average can hide an adversarial one. Select a row to see every pattern.`,
-        `A league holds only the algorithms measured at that size. ${esc(ref)} stays at the top with the scale while the list scrolls, and is not ranked; a dashed line marks where it would rank. Every benchmark class measures it; ratios use the measurement in ${esc(base ?? "Partition")}, or in ${SCALING} at the sizes only that class measures. Drift correction scales each class by one factor so that its ${esc(ref)} matches that one.`)}
+        `A league holds only the algorithms measured at that size. ${esc(ref)} stays at the top with the scale while the list scrolls, and is not ranked; a dashed line marks where it would rank. Every benchmark class measures it; ratios use the measurement in ${esc(base ?? "Partition")}, or in ${SMALL} or ${SCALING} at the sizes only those classes measure. Drift correction scales each class by one factor so that its ${esc(ref)} matches that one.`)}
       <div class="filters">
         <div class="fl wide"><span>League (n)</span><div class="seg" role="group" id="l-n">${leagueSizes.map(s => `<button type="button" data-v="${s}" aria-pressed="${s === n}"><span class="sm-hide">n = </span>${shortN(s)}</button>`).join("")}</div></div>
         <label class="check"><input type="checkbox" id="l-cmp"${comparisonOnly ? " checked" : ""}> Comparison sorts only</label>
@@ -77,8 +77,8 @@ export function render(root, { run, params, setParams }) {
     const shownDrift = drift.filter(d => shownCats.includes(d.c));
     root.querySelector("#l-note").innerHTML = (byRef ? "" : `This run has no ${esc(ref)} at n = ${n}, so ratios are against the fastest algorithm for each pattern. `) +
       `Fastest per pattern: ${fastest.map(f => `${PATTERN_SHORT[f.p]} <b>${esc(f.d.m)}</b> ${fmtX(f.v)}`).join(", ")}. ` +
-      (cats.length === 1 && cats[0] === SCALING
-        ? `${list.length} algorithms, measured at this size by the ${SCALING} class; each row names its own class. Ratios use the ${esc(ref)} of that class.`
+      (cats.length === 1 && isExtra(cats[0])
+        ? `${list.length} algorithms, measured at this size by the ${cats[0]} class; each row names its own class. Ratios use the ${esc(ref)} of that class.`
         : `${list.length} algorithms from ${shownCats.length} categories: ${shownCats.map(esc).join(", ")}.` + (byRef && refCat !== base ? ` Ratios use the ${esc(ref)} of ${esc(refCat)}.` : "")) +
       (corrected && shownDrift.length ? ` Drift correction against ${esc(base)}: ${shownDrift.map(d => `${esc(d.c)} ${d.f >= 1 ? "+" : "−"}${pct(Math.abs(d.f - 1))}`).join(", ")}.` : "") +
       (missing.length ? ` No reference in ${missing.map(esc).join(", ")}; those classes are not corrected.` : "") +

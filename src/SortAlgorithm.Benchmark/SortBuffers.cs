@@ -16,6 +16,13 @@ public static class SortBuffers
     /// </summary>
     public const int LargeInvocationsPerIteration = 4;
 
+    /// <summary>
+    /// Invocations per iteration for <see cref="SmallBenchmark"/>, which overrides the job with [InvocationCount].
+    /// At 64 elements, the branch predictor of the measured machines learns a pool of 64 inputs: Span.Sort took 3.9 ns per element with 64
+    /// inputs, 9.6 with 256, and 13 with 1,024 or 4,096.
+    /// </summary>
+    public const int SmallInvocationsPerIteration = 1024;
+
     /// <summary>Seed for buffer 0. Buffer <c>i</c> uses <c>FirstSeed + i</c>.</summary>
     public const int FirstSeed = 42;
 }

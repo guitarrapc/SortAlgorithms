@@ -1,4 +1,4 @@
-import { d3, PATTERNS, fmtT, pct, esc, svg, logTicks, showTip, hideTip, caseTip, frontier, selectEl, leagueSizes as sizesForLeagues, defaultLeague, intro, foldFilters, chartWidth, SCALING, homeOf, placeLabels } from "../lib.js";
+import { d3, PATTERNS, fmtT, pct, esc, svg, logTicks, showTip, hideTip, caseTip, frontier, selectEl, leagueSizes as sizesForLeagues, defaultLeague, intro, foldFilters, chartWidth, isExtra, homeOf, placeLabels } from "../lib.js";
 
 // Speed against run-to-run variation for one size league, then the per-iteration measurements
 // behind the CV for one category.
@@ -6,9 +6,9 @@ export function render(root, { run, params, setParams, onResize }) {
   const leagueSizes = sizesForLeagues(run);
   const n0 = leagueSizes.includes(+params.n) ? +params.n : defaultLeague(run);
   const p0 = PATTERNS.includes(params.p) ? params.p : "Random";
-  // A case measured by the Scaling class belongs to the class of its algorithm; the reference belongs to every class.
-  const homes = run.categories.filter(c => c !== SCALING);
-  const inClass = (r, c) => r.c === c || (r.c === SCALING && (r.ref || homeOf(run, r.m) === c));
+  // A case measured by the Small or Scaling class belongs to the class of its algorithm; the reference belongs to every class.
+  const homes = run.categories.filter(c => !isExtra(c));
+  const inClass = (r, c) => r.c === c || (isExtra(r.c) && (r.ref || homeOf(run, r.m) === c));
   const c0 = homes.includes(params.c) ? params.c : (homes.includes("Partition") ? "Partition" : homes[0]);
   root.innerHTML = `
     <section class="panel">
