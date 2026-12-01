@@ -1,4 +1,4 @@
-namespace SortAlgorithm.Utils;
+﻿namespace SortAlgorithm.Utils;
 
 /// <summary>
 /// Runs the sort an adversary is being built against, answering each comparison through

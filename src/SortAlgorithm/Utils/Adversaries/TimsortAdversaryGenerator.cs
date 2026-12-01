@@ -1,4 +1,4 @@
-namespace SortAlgorithm.Utils;
+﻿namespace SortAlgorithm.Utils;
 
 /// <summary>
 /// Generates an input that maximizes the work TimSort has to do.

@@ -157,7 +157,7 @@ public static class RotateMergeSort
         // Phase 1: sort every block of size InsertionSortThreshold with insertion sort.
         // InsertionSort.SortCore uses exclusive end [first, last), so pass the block's exclusive end.
         s.Context.OnPhase(SortPhase.MergeInitSort, InsertionSortThreshold);
-        for (var i = 0; i < n; )
+        for (var i = 0; i < n;)
         {
             var blockEnd = n - i > InsertionSortThreshold ? i + InsertionSortThreshold : n;
             InsertionSort.SortCore(s, i, blockEnd);
@@ -173,7 +173,7 @@ public static class RotateMergeSort
             passNum++;
             s.Context.OnPhase(SortPhase.MergePass, width, passNum);
             // left < n - width is `left + width < n`: it guarantees a non-empty right run ([mid+1..right]) exists.
-            for (var left = 0; left < n - width; )
+            for (var left = 0; left < n - width;)
             {
                 // mid: inclusive end of left run — always exactly `width` elements from `left`.
                 var mid = left + width - 1;

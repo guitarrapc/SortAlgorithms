@@ -448,7 +448,7 @@ public static class Glidesort
         var rightLen = rightEnd - rightStart;
 
         // Unsorted + Unsorted: concatenate if the combined block fits in scratch.
-                // Unsorted blocks start at SMALL_SORT and can grow through concatenation,
+        // Unsorted blocks start at SMALL_SORT and can grow through concatenation,
         // but the powersort merge tree limits how many adjacent unsorted blocks exist.
         // When scratch is smaller than n (for very large arrays), this condition
         // naturally prevents unbounded growth.

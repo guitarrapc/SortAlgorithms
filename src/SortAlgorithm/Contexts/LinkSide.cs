@@ -1,4 +1,4 @@
-namespace SortAlgorithm.Contexts;
+﻿namespace SortAlgorithm.Contexts;
 
 /// <summary>
 /// Identifies which child slot of a parent node a link write targets.

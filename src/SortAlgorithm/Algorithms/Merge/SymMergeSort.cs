@@ -169,7 +169,7 @@ public static class SymMergeSort
 
         // Phase 1: sort every block of size InsertionSortThreshold with insertion sort.
         s.Context.OnPhase(SortPhase.MergeInitSort, InsertionSortThreshold);
-        for (var i = 0; i < n; )
+        for (var i = 0; i < n;)
         {
             var blockEnd = n - i > InsertionSortThreshold ? i + InsertionSortThreshold : n;
             InsertionSort.SortCore(s, i, blockEnd);
@@ -185,7 +185,7 @@ public static class SymMergeSort
             passNum++;
             s.Context.OnPhase(SortPhase.MergePass, width, passNum);
             // left < n - width is `left + width < n`: it guarantees a non-empty right run exists.
-            for (var left = 0; left < n - width; )
+            for (var left = 0; left < n - width;)
             {
                 // mid: exclusive end of left run / start of right run (half-open convention).
                 var mid = left + width;

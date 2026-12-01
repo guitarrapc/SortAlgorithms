@@ -1,4 +1,4 @@
-namespace SortAlgorithm.Contexts;
+﻿namespace SortAlgorithm.Contexts;
 
 /// <summary>
 /// Classification helpers for <see cref="SortPhase"/>.

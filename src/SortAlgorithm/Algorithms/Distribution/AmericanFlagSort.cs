@@ -1,4 +1,4 @@
-using SortAlgorithm.Contexts;
+﻿using SortAlgorithm.Contexts;
 using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.CompilerServices;

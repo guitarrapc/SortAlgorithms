@@ -1,5 +1,5 @@
-using System.Runtime.CompilerServices;
-﻿using SortAlgorithm.Contexts;
+﻿using System.Runtime.CompilerServices;
+using SortAlgorithm.Contexts;
 
 namespace SortAlgorithm.Algorithms;
 

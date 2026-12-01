@@ -178,7 +178,7 @@ public static class BottomupMergeSort
         {
             passNum++;
             src.Context.OnPhase(SortPhase.MergePass, size, passNum);
-            for (var left = 0; left < n; )
+            for (var left = 0; left < n;)
             {
                 // n - left <= size is `left + size >= n`: only the left half exists, so there is
                 // nothing to merge and mid would be out of range.
