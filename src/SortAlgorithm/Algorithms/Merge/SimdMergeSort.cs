@@ -42,6 +42,9 @@ namespace SortAlgorithm.Algorithms;
 /// <item><description>Vector width: K is the lane count of the widest of 512-, 256- and 128-bit vectors that the runtime accelerates, written with
 /// the cross-platform vector API: 16, 8 or 4 for 32-bit keys, and 8, 4 or 2 for 64-bit keys. The paper uses 4-wide SSE and states that the
 /// algorithm holds for any K.</description></item>
+/// <item><description>Short inputs: the in-register sort takes K² elements, which the paper always has. An input that fills less than half of
+/// such a chunk takes the next narrower K, so that the networks do not mostly sort positions past n: with 512-bit vectors and 32-bit keys,
+/// K is 16 from 128 elements, 8 from 32, and 4 below. Nothing else depends on it.</description></item>
 /// <item><description>Block size: M = C / 2E with C = 1 MiB, rounded down to a power of two: 131,072 32-bit or 65,536 64-bit keys. The paper
 /// takes C from the L2 cache of the machine; a fixed C makes the observed operations the same on every machine with the same K.</description></item>
 /// <item><description>Unit width: a merge level uses K-wide units, four pairs at a time, when it has at least four pairs, 2K-wide units two at a
@@ -179,12 +182,12 @@ public static class SimdMergeSort
 
             if (SimdQuickSort.IsVectorizable<T, TComparer>())
             {
-                if (BitonicLanes512<T>.IsSupported)
+                if (BitonicLanes512<T>.IsSupported && (FillsChunk(Vector512<T>.Count, n) || !BitonicLanes256<T>.IsSupported))
                 {
                     Run<T, TComparer, TContext, VectorKernel<T, TComparer, TContext, BitonicLanes512<T>, Vector512<T>>>(a, z, n);
                     return;
                 }
-                if (BitonicLanes256<T>.IsSupported)
+                if (BitonicLanes256<T>.IsSupported && (FillsChunk(Vector256<T>.Count, n) || !BitonicLanes128<T>.IsSupported))
                 {
                     Run<T, TComparer, TContext, VectorKernel<T, TComparer, TContext, BitonicLanes256<T>, Vector256<T>>>(a, z, n);
                     return;
@@ -205,15 +208,18 @@ public static class SimdMergeSort
     }
 
     /// <summary>
-    /// The lanes per vector this algorithm uses for <typeparamref name="T"/> and <typeparamref name="TComparer"/> on this machine,
-    /// 1 on the one-lane path.
+    /// The lanes per vector this algorithm uses for <paramref name="n"/> elements of <typeparamref name="T"/> with
+    /// <typeparamref name="TComparer"/> on this machine, 1 on the one-lane path.
     /// </summary>
-    internal static int LaneCount<T, TComparer>()
+    internal static int LaneCount<T, TComparer>(int n)
         => !SimdQuickSort.IsVectorizable<T, TComparer>() ? 1
-        : BitonicLanes512<T>.IsSupported ? Vector512<T>.Count
-        : BitonicLanes256<T>.IsSupported ? Vector256<T>.Count
+        : BitonicLanes512<T>.IsSupported && (FillsChunk(Vector512<T>.Count, n) || !BitonicLanes256<T>.IsSupported) ? Vector512<T>.Count
+        : BitonicLanes256<T>.IsSupported && (FillsChunk(Vector256<T>.Count, n) || !BitonicLanes128<T>.IsSupported) ? Vector256<T>.Count
         : BitonicLanes128<T>.IsSupported ? Vector128<T>.Count
         : 1;
+
+    /// <summary>Whether <paramref name="n"/> elements fill at least half of the K² elements that the in-register sort takes at once.</summary>
+    private static bool FillsChunk(int k, int n) => 2L * n >= k * k;
 
     /// <summary>M: the block length in elements.</summary>
     internal static int BlockLength<T>() => 1 << BitOperations.Log2((uint)Math.Max(1, BLOCK_BYTES / Unsafe.SizeOf<T>()));

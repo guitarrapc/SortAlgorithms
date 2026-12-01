@@ -1,5 +1,6 @@
 ﻿using SortAlgorithm.Algorithms;
 using SortAlgorithm.Contexts;
+using System.Runtime.Intrinsics;
 using TUnit.Assertions.Enums;
 
 namespace SortAlgorithm.Tests;
@@ -14,7 +15,7 @@ public class SimdMergeSortTests : SortTestsBase
     protected override CountExpectation SortedInputWrites => CountExpectation.NonZero;
     protected override CountExpectation SortedInputSwaps => CountExpectation.Zero;
 
-    static int Lanes<T>() where T : IComparable<T> => SimdMergeSort.LaneCount<T, ComparableComparer<T>>();
+    static int Lanes<T>(int n) where T : IComparable<T> => SimdMergeSort.LaneCount<T, ComparableComparer<T>>(n);
 
     [Test]
     public async Task RangeSortTest()
@@ -160,7 +161,7 @@ public class SimdMergeSortTests : SortTestsBase
     [Arguments(2, true)]
     public async Task NetworkComparisonsFollowThePaper(int multiple, bool acrossBlocks)
     {
-        var k = Lanes<long>();
+        var k = Lanes<long>(int.MaxValue);
         var block = SimdMergeSort.BlockLength<long>();
         var n = acrossBlocks ? multiple * block : multiple * k * k;
         var (expectedNetwork, maxHeads) = Expected(n, k, block);
@@ -193,7 +194,7 @@ public class SimdMergeSortTests : SortTestsBase
         var array = TestHelpers.ShuffledRange(n, 9);
         SimdMergeSort.Sort(array.AsSpan(), new AscendingInt(), stats);
 
-        await Assert.That(SimdMergeSort.LaneCount<int, AscendingInt>()).IsEqualTo(1);
+        await Assert.That(SimdMergeSort.LaneCount<int, AscendingInt>(n)).IsEqualTo(1);
         await Assert.That(array).IsEquivalentTo(Enumerable.Range(0, n).ToArray(), CollectionOrdering.Matching);
         await Assert.That((long)stats.CompareCount).IsGreaterThanOrEqualTo(expectedNetwork);
         await Assert.That((long)stats.CompareCount).IsLessThanOrEqualTo(expectedNetwork + maxHeads);
@@ -201,15 +202,46 @@ public class SimdMergeSortTests : SortTestsBase
     }
 
     /// <summary>
+    /// The sort runs with the widest vectors whose chunk of K² elements the input fills at least half, and with the narrowest where it fills
+    /// none. The in-register phase names K.
+    /// </summary>
+    [Test]
+    public async Task WidthFitsTheInput()
+    {
+        List<string> problems =
+        [
+            .. Check<int>([Vector512.IsHardwareAccelerated ? Vector512<int>.Count : 0, Vector256.IsHardwareAccelerated ? Vector256<int>.Count : 0, Vector128.IsHardwareAccelerated ? Vector128<int>.Count : 0], static i => i),
+            .. Check<long>([Vector512.IsHardwareAccelerated ? Vector512<long>.Count : 0, Vector256.IsHardwareAccelerated ? Vector256<long>.Count : 0, Vector128.IsHardwareAccelerated ? Vector128<long>.Count : 0], static i => i),
+        ];
+        await Assert.That(problems).IsEmpty();
+
+        static List<string> Check<T>(int[] candidates, Func<int, T> convert) where T : IComparable<T>
+        {
+            var widths = candidates.Where(static k => k > 0).ToArray();
+            var problems = new List<string>();
+            for (var n = 2; n <= 300; n++)
+            {
+                var expected = widths.Length == 0 ? 1 : widths.FirstOrDefault(k => 2 * n >= k * k, widths[^1]);
+                var reported = 0;
+                var context = new VisualizationContext(onPhase: (phase, _, _, c) => { if (phase == SortPhase.SimdMergeSortInRegisterSort) reported = c; });
+                SimdMergeSort.Sort(Enumerable.Range(0, n).Select(i => convert(n - i)).ToArray().AsSpan(), context);
+                if (Lanes<T>(n) != expected || reported != expected) problems.Add($"{typeof(T).Name} n={n}: {Lanes<T>(n)}, reported {reported}, expected {expected}");
+            }
+            return problems;
+        }
+    }
+
+    /// <summary>
     /// The phases name each block's in-register sort with K, each level inside a block with its sequence length, and the levels across
     /// blocks, which only an input longer than one block has.
     /// </summary>
     [Test]
+    [Arguments(20)]
     [Arguments(1000)]
     [Arguments(70_000)]
     public async Task PhasesFollowTheLevels(int n)
     {
-        var k = Lanes<long>();
+        var k = Lanes<long>(n);
         var block = SimdMergeSort.BlockLength<long>();
         var phases = new List<(SortPhase Phase, int A, int B, int C)>();
         var context = new VisualizationContext(onPhase: (phase, a, b, c) => phases.Add((phase, a, b, c)));
