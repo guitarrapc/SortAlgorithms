@@ -569,7 +569,8 @@ public static class SpreadSort
 #if DEBUG
         return ref bins[index];
 #else
-        return ref Unsafe.Add(ref MemoryMarshal.GetReference(bins), (nint)(uint)index);
+        // Fully qualified on purpose: dotnet format analyzes the Debug configuration, so it removes a using that only this branch needs.
+        return ref Unsafe.Add(ref System.Runtime.InteropServices.MemoryMarshal.GetReference(bins), (nint)(uint)index);
 #endif
     }
 
