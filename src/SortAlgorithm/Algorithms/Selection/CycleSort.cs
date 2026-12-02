@@ -159,15 +159,38 @@ public static class CycleSort
     /// <remarks>
     /// The count adds each comparison result instead of branching on it, a branch that random input mispredicts about half the time.
     /// The item is invariant during the count, so a floating-point item has its NaN state resolved once and each comparison is a single test.
+    /// Only a floating-point item is prepared. Every other type compares through the comparer order, which WithPreparedKey would choose
+    /// anyway, so it counts directly: WithPreparedKey takes the loop by reference, and NetWasm then writes the loop to memory at every count.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int FindPosition<T, TComparer, TContext>(ref SortSpan<T, TComparer, TContext> s, T value, int start)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
+        if (!KeyPreparation<T>.Enabled(PreparedKeyKind.Partition))
+            return CountSmallerFrom<T, TComparer, TContext, ComparerKeyOrder>(s, value, start);
+
         var count = new CountSmaller<T, TComparer, TContext> { Position = start };
         s.WithPreparedKey(value, ref count);
         return count.Position;
+    }
+
+    /// <summary>
+    /// Returns <paramref name="start"/> plus the number of elements after it that are smaller than <paramref name="item"/>.
+    /// The count is a local: NetWasm keeps a variable whose address is taken in memory.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    static int CountSmallerFrom<T, TComparer, TContext, TOrder>(in SortSpan<T, TComparer, TContext> s, T item, int start)
+        where TComparer : IComparer<T>
+        where TContext : ISortContext
+        where TOrder : struct, IKeyOrder
+    {
+        var pos = start;
+        for (var i = start + 1; i < s.Length; i++)
+        {
+            pos += s.IsElementLessThan<TOrder>(i, item) ? 1 : 0;
+        }
+        return pos;
     }
 
     struct CountSmaller<T, TComparer, TContext> : IPreparedKeyLoop<T, TComparer, TContext>
@@ -181,15 +204,7 @@ public static class CycleSort
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Run<TOrder>(SortSpan<T, TComparer, TContext> s, T item)
             where TOrder : struct, IKeyOrder
-        {
-            var start = Position;
-            var pos = start;
-            for (var i = start + 1; i < s.Length; i++)
-            {
-                pos += s.IsElementLessThan<TOrder>(i, item) ? 1 : 0;
-            }
-            Position = pos;
-        }
+            => Position = CountSmallerFrom<T, TComparer, TContext, TOrder>(s, item, Position);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

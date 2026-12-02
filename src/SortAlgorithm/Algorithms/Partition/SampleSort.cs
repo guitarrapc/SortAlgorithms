@@ -323,9 +323,21 @@ public static class SampleSort
         var pivot = s.Read(pivotIndex);
 
         // Split the elements after the sample: [restStart..lessEnd) ≤ pivot, [lessEnd..hi) ≥ pivot.
-        var partition = new PartitionLoop<T, TComparer, TContext> { I = restStart, J = hi - 1 };
-        s.WithPreparedKey(pivot, ref partition);
-        var lessCount = partition.I - restStart;
+        // Only a floating-point key is prepared (its NaN state is tested once per partition). Every other type compares through the
+        // comparer order, which WithPreparedKey would choose anyway, so it partitions directly: WithPreparedKey takes the loop by
+        // reference, and NetWasm then writes the loop to memory at every partition.
+        int lessEnd;
+        if (KeyPreparation<T>.Enabled(PreparedKeyKind.Partition))
+        {
+            var partition = new PartitionLoop<T, TComparer, TContext> { I = restStart, J = hi - 1 };
+            s.WithPreparedKey(pivot, ref partition);
+            lessEnd = partition.I;
+        }
+        else
+        {
+            lessEnd = Partition<T, TComparer, TContext, ComparerKeyOrder>(s, pivot, restStart, hi - 1);
+        }
+        var lessCount = lessEnd - restStart;
 
         s.Context.OnRole(pivotIndex, BUFFER_MAIN, RoleType.None);
 
@@ -358,9 +370,36 @@ public static class SampleSort
     }
 
     /// <summary>
-    /// Hoare-style bidirectional partition of [I..J] around a pivot that is not inside the range,
+    /// Hoare-style bidirectional partition of [<paramref name="i"/>..<paramref name="j"/>] around a pivot that is not inside the range,
     /// so both scans carry their own bound instead of relying on the pivot as a sentinel.
-    /// On return, I is the first index of the part that holds no element less than the pivot.
+    /// Returns the first index of the part that holds no element less than the pivot.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    static int Partition<T, TComparer, TContext, TOrder>(in SortSpan<T, TComparer, TContext> s, T pivot, int i, int j)
+        where TComparer : IComparer<T>
+        where TContext : ISortContext
+        where TOrder : struct, IKeyOrder
+    {
+        while (true)
+        {
+            while (i <= j && s.IsElementLessThan<TOrder>(i, pivot)) i++;
+
+            // When the scans meet, s[i] is already known not to be less than the pivot, so it can stay on the right
+            // without comparing it again.
+            while (i < j && s.IsValueLessThan<TOrder>(pivot, j)) j--;
+
+            if (i >= j) break;
+
+            s.Swap(i, j);
+            i++;
+            j--;
+        }
+        return i;
+    }
+
+    /// <summary>
+    /// Runs <see cref="Partition"/> on [I..J] with a prepared floating-point pivot. On return, I is the first index of the part that
+    /// holds no element less than the pivot.
     /// </summary>
     struct PartitionLoop<T, TComparer, TContext> : IPreparedKeyLoop<T, TComparer, TContext>
         where TComparer : IComparer<T>
@@ -373,24 +412,6 @@ public static class SampleSort
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Run<TOrder>(SortSpan<T, TComparer, TContext> s, T pivot)
             where TOrder : struct, IKeyOrder
-        {
-            var i = I;
-            var j = J;
-            while (true)
-            {
-                while (i <= j && s.IsElementLessThan<TOrder>(i, pivot)) i++;
-
-                // When the scans meet, s[i] is already known not to be less than the pivot, so it can stay on the right
-                // without comparing it again.
-                while (i < j && s.IsValueLessThan<TOrder>(pivot, j)) j--;
-
-                if (i >= j) break;
-
-                s.Swap(i, j);
-                i++;
-                j--;
-            }
-            I = i;
-        }
+            => I = Partition<T, TComparer, TContext, TOrder>(s, pivot, I, J);
     }
 }

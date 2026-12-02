@@ -238,9 +238,41 @@ public static class BinaryInsertionSort
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
+        // Only a float key is prepared (its NaN state is tested once per search). Every other type compares through the comparer
+        // order, which WithPreparedKey would choose anyway, so it searches directly: WithPreparedKey takes the loop by reference,
+        // and NetWasm then keeps the loop's bounds in memory and loads and stores them at every step.
+        if (!KeyPreparation<T>.Enabled(PreparedKeyKind.BinarySearch))
+            return Search<T, TComparer, TContext, ComparerKeyOrder>(s, tmp, first, index);
+
         var search = new BinarySearchLoop<T, TComparer, TContext> { Left = first, Right = index };
         s.WithPreparedKey(tmp, ref search);
         return search.Left;
+    }
+
+    /// <summary>
+    /// Returns the first index in [<paramref name="left"/>..<paramref name="right"/>) whose element is greater than
+    /// <paramref name="key"/>, or <paramref name="right"/> if there is none. The bounds are locals: NetWasm keeps a variable whose
+    /// address is taken in memory.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    static int Search<T, TComparer, TContext, TOrder>(in SortSpan<T, TComparer, TContext> s, T key, int left, int right)
+        where TComparer : IComparer<T>
+        where TContext : ISortContext
+        where TOrder : struct, IKeyOrder
+    {
+        while (left < right)
+        {
+            var mid = GetMidpoint(left, right);
+            if (s.IsElementLessOrEqual<TOrder>(mid, key))
+            {
+                left = mid + 1;
+            }
+            else
+            {
+                right = mid;
+            }
+        }
+        return left;
     }
 
     /// <summary>Returns the midpoint of two nonnegative indices.</summary>
@@ -262,19 +294,6 @@ public static class BinaryInsertionSort
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Run<TOrder>(SortSpan<T, TComparer, TContext> s, T key)
             where TOrder : struct, IKeyOrder
-        {
-            while (Left < Right)
-            {
-                var mid = GetMidpoint(Left, Right);
-                if (s.IsElementLessOrEqual<TOrder>(mid, key))
-                {
-                    Left = mid + 1;
-                }
-                else
-                {
-                    Right = mid;
-                }
-            }
-        }
+            => Left = Search<T, TComparer, TContext, TOrder>(s, key, Left, Right);
     }
 }
