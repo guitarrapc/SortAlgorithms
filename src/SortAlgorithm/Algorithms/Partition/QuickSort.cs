@@ -201,15 +201,22 @@ public static class QuickSort
                 s.Context.OnRole(pivotIdx, BUFFER_MAIN, RoleType.Pivot);
                 var pivot = s.Read(pivotIdx);
 
-                // Uses a Hoare-style bidirectional partitioning scheme
-                var i = left;
-                var j = right;
-
-                var partition = new PartitionLoop<T, TComparer, TContext> { I = i, J = j, Left = left, Right = right };
-                s.WithPreparedKey(pivot, ref partition);
-                i = partition.I;
-                j = partition.J;
-
+                // Uses a Hoare-style bidirectional partitioning scheme.
+                // Only a floating-point key is prepared (its NaN state is tested once per partition). Every other type compares through
+                // the comparer order, which WithPreparedKey would choose anyway, so it partitions directly: WithPreparedKey takes the loop
+                // by reference, and NetWasm then keeps the loop in memory and enters and leaves a frame for it at every partition.
+                int i, j;
+                if (KeyPreparation<T>.Enabled(PreparedKeyKind.Partition))
+                {
+                    var partition = new PartitionLoop<T, TComparer, TContext> { Left = left, Right = right };
+                    s.WithPreparedKey(pivot, ref partition);
+                    i = partition.I;
+                    j = partition.J;
+                }
+                else
+                {
+                    (i, j) = Partition<T, TComparer, TContext, ComparerKeyOrder>(s, pivot, left, right);
+                }
 
                 s.Context.OnRole(pivotIdx, BUFFER_MAIN, RoleType.None);
 
@@ -247,6 +254,48 @@ public static class QuickSort
         }
     }
 
+    /// <summary>
+    /// Partitions [<paramref name="left"/>, <paramref name="right"/>] around <paramref name="pivot"/> with Hoare's bidirectional scans and
+    /// returns where the scans stopped. The cursors are locals: NetWasm keeps a variable whose address is taken in memory.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    static (int I, int J) Partition<T, TComparer, TContext, TOrder>(in SortSpan<T, TComparer, TContext> s, T pivot, int left, int right)
+        where TComparer : IComparer<T>
+        where TContext : ISortContext
+        where TOrder : struct, IKeyOrder
+    {
+        // The pivot value and the pairs already swapped stop the scans, which only a consistent comparer guarantees. Element access is
+        // unchecked, so the cursors are also checked against the range. The natural order of a primitive type is consistent, so the
+        // checks fold away for it.
+        var checkCursors = !s.UsesNaturalPrimitiveOrder;
+        var i = left;
+        var j = right;
+
+        while (i <= j)
+        {
+            while (s.IsElementLessThan<TOrder>(i, pivot))
+            {
+                i++;
+                if (checkCursors && i > right) ThrowHelper.ThrowInconsistentComparer();
+            }
+
+            while (s.IsValueLessThan<TOrder>(pivot, j))
+            {
+                j--;
+                if (checkCursors && j < left) ThrowHelper.ThrowInconsistentComparer();
+            }
+
+            if (i <= j)
+            {
+                s.Swap(i, j);
+                i++;
+                j--;
+            }
+        }
+
+        return (i, j);
+    }
+
     struct PartitionLoop<T, TComparer, TContext> : IPreparedKeyLoop<T, TComparer, TContext>
         where TComparer : IComparer<T>
         where TContext : ISortContext
@@ -260,33 +309,6 @@ public static class QuickSort
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Run<TOrder>(SortSpan<T, TComparer, TContext> s, T pivot)
             where TOrder : struct, IKeyOrder
-        {
-            // The pivot value and the pairs already swapped stop the scans, which only a consistent comparer guarantees. Element access is
-            // unchecked, so the cursors are also checked against the range. The natural order of a primitive type is consistent, so the
-            // checks fold away for it.
-            var checkCursors = !s.UsesNaturalPrimitiveOrder;
-
-            while (I <= J)
-            {
-                while (s.IsElementLessThan<TOrder>(I, pivot))
-                {
-                    I++;
-                    if (checkCursors && I > Right) ThrowHelper.ThrowInconsistentComparer();
-                }
-
-                while (s.IsValueLessThan<TOrder>(pivot, J))
-                {
-                    J--;
-                    if (checkCursors && J < Left) ThrowHelper.ThrowInconsistentComparer();
-                }
-
-                if (I <= J)
-                {
-                    s.Swap(I, J);
-                    I++;
-                    J--;
-                }
-            }
-        }
+            => (I, J) = Partition<T, TComparer, TContext, TOrder>(s, pivot, Left, Right);
     }
 }
