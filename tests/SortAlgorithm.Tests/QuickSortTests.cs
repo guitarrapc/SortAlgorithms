@@ -1,5 +1,6 @@
 ﻿using SortAlgorithm.Algorithms;
 using SortAlgorithm.Contexts;
+using SortAlgorithm.Utils;
 using TUnit.Assertions.Enums;
 
 namespace SortAlgorithm.Tests;
@@ -10,7 +11,7 @@ public class QuickSortTests : SortTestsBase
     protected override void Sort<T, TContext>(Span<T> span, TContext context)
         => QuickSort.Sort(span, context);
 
-    // Hoare partition swaps elements even on sorted input (i/j crossing swaps).
+    // On sorted input both scans stop on the middle element, which the partition then exchanges with itself.
     protected override CountExpectation SortedInputWrites => CountExpectation.NonZero;
     protected override CountExpectation SortedInputSwaps => CountExpectation.NonZero;
 
@@ -40,87 +41,100 @@ public class QuickSortTests : SortTestsBase
     }
 
     [Test]
+    [Arguments(2)]
+    [Arguments(3)]
     [Arguments(10)]
     [Arguments(20)]
     [Arguments(50)]
     [Arguments(100)]
+    [Arguments(1000)]
+    [Arguments(1024)]
     public async Task TheoreticalValuesSortedTest(int n)
     {
         var stats = new StatisticsContext();
         var sorted = Enumerable.Range(0, n).ToArray();
         QuickSort.Sort(sorted.AsSpan(), stats);
 
-        // QuickSort with Hoare partition on sorted data:
-        // - Using middle element as pivot
-        // - For sorted data, this provides relatively balanced partitions
-        // - Each partition pass scans through elements comparing with pivot
-        //
-        // Expected behavior:
-        // - Comparisons: O(n log n) - Hoare partition compares elements with pivot
-        //   Average case: approximately 2n ln n ≈ 1.39n log₂ n comparisons
-        //   For sorted data with middle pivot, performance is near-optimal
-        // - Swaps: O(n log n) - Elements swap positions during partitioning
-        //   Even on sorted data, Hoare partition performs swaps when i and j cross
-        //   Average case: approximately n ln n / 3 swaps
-        // - Recursion depth: O(log n) with balanced partitions
-        var minCompares = (ulong)(n); // At minimum, each element visited once
-        var maxCompares = (ulong)(n * n); // Worst case O(n²) if partitioning fails
-
-        // For sorted data with middle pivot, swaps still occur during partitioning
-        var minSwaps = 0UL;
-        var maxSwaps = (ulong)(n * Math.Log(n, 2)); // O(n log n) average
-
-        await Assert.That(stats.CompareCount).IsBetween(minCompares, maxCompares);
-        await Assert.That(stats.SwapCount).IsBetween(minSwaps, maxSwaps);
-
-        // IndexReads: Each comparison reads elements
-        // In Hoare partition, s.Compare(i, pivot) reads s[i], and s.Compare(pivot, j) reads s[j]
-        // Plus initial pivot read and swap reads
-        var minIndexReads = stats.CompareCount; // At least one read per comparison
-        await Assert.That(stats.IndexReadCount >= minIndexReads).IsTrue().Because($"IndexReadCount ({stats.IndexReadCount}) should be >= {minIndexReads}");
-
-        // IndexWrites: Each swap writes 2 elements
-        var expectedWrites = stats.SwapCount * 2;
-        await Assert.That(stats.IndexWriteCount).IsEqualTo(expectedWrites);
+        // The middle element of a sorted range is its median, so every partition splits the range evenly (the best case).
+        var (compares, swaps) = SortedCounts(n);
+        await Assert.That(stats.CompareCount).IsEqualTo(compares);
+        await Assert.That(stats.SwapCount).IsEqualTo(swaps);
+        await Assert.That(stats.IndexWriteCount).IsEqualTo(swaps * 2);
+        await Assert.That(stats.IndexReadCount).IsGreaterThanOrEqualTo(stats.CompareCount);
     }
 
     [Test]
+    [Arguments(2)]
+    [Arguments(3)]
     [Arguments(10)]
     [Arguments(20)]
     [Arguments(50)]
     [Arguments(100)]
+    [Arguments(1000)]
+    [Arguments(1024)]
     public async Task TheoreticalValuesReversedTest(int n)
     {
         var stats = new StatisticsContext();
         var reversed = Enumerable.Range(0, n).Reverse().ToArray();
         QuickSort.Sort(reversed.AsSpan(), stats);
 
-        // QuickSort with Hoare partition on reversed data:
-        // - Using middle element as pivot
-        // - For reversed data with middle pivot, partitioning is still balanced
-        // - Many swaps needed to rearrange elements
-        //
-        // Expected behavior:
-        // - Comparisons: O(n log n) average case
-        //   Similar to sorted data since middle pivot provides balance
-        // - Swaps: O(n log n) - Many elements need repositioning
-        //   Hoare partition performs approximately n ln n / 3 swaps on average
-        var minCompares = (ulong)(n);
-        var maxCompares = (ulong)(n * n); // Worst case (rare with middle pivot)
+        // The first partition exchanges every pair mirrored about the middle, which sorts the range and splits it evenly.
+        var (compares, swaps) = ReversedCounts(n);
+        await Assert.That(stats.CompareCount).IsEqualTo(compares);
+        await Assert.That(stats.SwapCount).IsEqualTo(swaps);
+        await Assert.That(stats.IndexWriteCount).IsEqualTo(swaps * 2);
+        await Assert.That(stats.IndexReadCount).IsGreaterThanOrEqualTo(stats.CompareCount);
+    }
 
-        var minSwaps = (ulong)(n / 2); // At least half the elements need swapping
-        var maxSwaps = (ulong)(n * Math.Log(n, 2) * 2); // O(n log n) with some overhead
+    [Test]
+    [Arguments(1)]
+    [Arguments(2)]
+    [Arguments(5)]
+    [Arguments(10)]
+    public async Task BestCaseClosedFormTest(int k)
+    {
+        // With n = 2^k - 1, every range splits around its middle element into two halves of 2^(k-1) - 1, so sorted and reversed
+        // input both take (k - 1)·2^k = (n + 1)(log₂(n + 1) - 1) comparisons. Sorted input exchanges only the middle element
+        // with itself, once per range of two or more elements; reversed input also exchanges every mirrored pair at the first level.
+        var n = (1 << k) - 1;
+        var expectedCompares = (ulong)(k - 1) << k;
 
-        await Assert.That(stats.CompareCount).IsBetween(minCompares, maxCompares);
-        await Assert.That(stats.SwapCount).IsBetween(minSwaps, maxSwaps);
+        var sortedStats = new StatisticsContext();
+        QuickSort.Sort(Enumerable.Range(0, n).ToArray().AsSpan(), sortedStats);
+        await Assert.That(sortedStats.CompareCount).IsEqualTo(expectedCompares);
+        await Assert.That(sortedStats.SwapCount).IsEqualTo((ulong)(n - 1) / 2);
 
-        // IndexReads: At least one per comparison
-        var minIndexReads = stats.CompareCount;
-        await Assert.That(stats.IndexReadCount >= minIndexReads).IsTrue().Because($"IndexReadCount ({stats.IndexReadCount}) should be >= {minIndexReads}");
+        var reversedStats = new StatisticsContext();
+        QuickSort.Sort(Enumerable.Range(0, n).Reverse().ToArray().AsSpan(), reversedStats);
+        await Assert.That(reversedStats.CompareCount).IsEqualTo(expectedCompares);
+        await Assert.That(reversedStats.SwapCount).IsEqualTo((ulong)(n - 1));
+    }
 
-        // IndexWrites: Each swap writes 2 elements
-        var expectedWrites = stats.SwapCount * 2;
-        await Assert.That(stats.IndexWriteCount).IsEqualTo(expectedWrites);
+    [Test]
+    [Arguments("PipeOrgan", 100)]
+    [Arguments("PipeOrgan", 400)]
+    [Arguments("PipeOrgan", 1600)]
+    [Arguments("QuickSortAdversary", 100)]
+    [Arguments("QuickSortAdversary", 400)]
+    [Arguments("QuickSortAdversary", 1600)]
+    public async Task WorstCaseQuadraticTest(string pattern, int n)
+    {
+        var input = pattern switch
+        {
+            "PipeOrgan" => ArrayPatterns.GeneratePipeOrgan(n),
+            "QuickSortAdversary" => ArrayPatterns.GenerateQuickSortAdversary(n),
+            _ => throw new ArgumentOutOfRangeException(nameof(pattern), pattern, null),
+        };
+        var expected = input.Order().ToArray();
+        var stats = new StatisticsContext();
+        QuickSort.Sort(input.AsSpan(), stats);
+
+        // These inputs keep putting the smallest or largest key of a range at its middle position, so each partition splits off
+        // only a few elements and the comparisons add up to about n²/4. The bound n²/5 is above the average case, about
+        // 1.39·n·log₂ n comparisons, at every size here.
+        await Assert.That(input).IsEquivalentTo(expected, CollectionOrdering.Matching);
+        await Assert.That(stats.CompareCount).IsGreaterThanOrEqualTo((ulong)n * (ulong)n / 5);
+        await Assert.That(stats.IndexWriteCount).IsEqualTo(stats.SwapCount * 2);
     }
 
     [Test]
@@ -170,41 +184,57 @@ public class QuickSortTests : SortTestsBase
     [Arguments(5)]
     [Arguments(10)]
     [Arguments(20)]
+    [Arguments(1000)]
+    [Arguments(1023)]
     public async Task TheoreticalValuesSameElementsTest(int n)
     {
         var stats = new StatisticsContext();
         var sameValues = Enumerable.Repeat(42, n).ToArray();
         QuickSort.Sort(sameValues.AsSpan(), stats);
 
-        // QuickSort with Hoare partition on all equal elements:
-        // - All elements equal to pivot
-        // - Hoare partition still scans through array
-        // - Many unnecessary swaps occur since all elements are equal
-        // - This is a weakness of basic QuickSort (3-way partitioning handles this better)
-        //
-        // Expected behavior:
-        // - Comparisons: O(n log n) - Still performs full partitioning at each level
-        // - Swaps: O(n log n) - Many redundant swaps of equal elements
-        //   Hoare partition swaps elements even when they're equal to pivot
-        var minCompares = (ulong)(n);
-        var maxCompares = (ulong)(n * n); // Worst case for equal elements
-
-        // Swaps: Hoare partition swaps equal elements unnecessarily
-        var minSwaps = 0UL;
-        var maxSwaps = (ulong)(n * Math.Log(Math.Max(n, 2), 2) * 2);
-
-        await Assert.That(stats.CompareCount).IsBetween(minCompares, maxCompares);
-        await Assert.That(stats.SwapCount).IsBetween(minSwaps, maxSwaps);
-
-        // Verify the array is still correct (all values unchanged)
-        foreach (var item in sameValues) await Assert.That(item).IsEqualTo(42);
-
-        // IndexReads: At least one per comparison
-        var minIndexReads = stats.CompareCount;
-        await Assert.That(stats.IndexReadCount >= minIndexReads).IsTrue().Because($"IndexReadCount ({stats.IndexReadCount}) should be >= {minIndexReads}");
-
-        // IndexWrites: Each swap writes 2 elements
-        var expectedWrites = stats.SwapCount * 2;
-        await Assert.That(stats.IndexWriteCount).IsEqualTo(expectedWrites);
+        // Equal keys stop both scans at every element, so the partition exchanges every pair (a weakness that 3-way partitioning
+        // avoids), but the range splits in half and the run stays O(n log n) instead of degrading to O(n²).
+        var (compares, swaps) = EqualCounts(n);
+        await Assert.That(stats.CompareCount).IsEqualTo(compares);
+        await Assert.That(stats.SwapCount).IsEqualTo(swaps);
+        await Assert.That(stats.IndexWriteCount).IsEqualTo(swaps * 2);
+        await Assert.That(stats.IndexReadCount).IsGreaterThanOrEqualTo(stats.CompareCount);
+        await Assert.That(sameValues.All(v => v == 42)).IsTrue();
     }
+
+    [Test]
+    [Arguments(1)]
+    [Arguments(4)]
+    [Arguments(10)]
+    public async Task SameElementsClosedFormTest(int k)
+    {
+        // With n = 2^k equal keys, each of the k levels compares every element once and exchanges n/2 pairs:
+        // n·log₂ n comparisons and (n/2)·log₂ n swaps.
+        var n = 1 << k;
+        var stats = new StatisticsContext();
+        QuickSort.Sort(Enumerable.Repeat(42, n).ToArray().AsSpan(), stats);
+
+        await Assert.That(stats.CompareCount).IsEqualTo((ulong)n * (ulong)k);
+        await Assert.That(stats.SwapCount).IsEqualTo((ulong)n / 2 * (ulong)k);
+    }
+
+    // Exact counts of Wirth's partition with the middle element as pivot, for inputs whose every partition depends only on the
+    // size of its range. Each returns (comparisons, swaps) for a range of m elements; every swap writes two elements.
+
+    // Sorted: the middle element is the median, so both scans stop on it after m + 1 comparisons, it is exchanged with itself,
+    // and the range splits around it into ⌊(m - 1)/2⌋ and ⌈(m - 1)/2⌉ sorted elements.
+    static (ulong Compares, ulong Swaps) SortedCounts(int m)
+        => m <= 1 ? (0, 0) : Add((ulong)m + 1, 1, SortedCounts((m - 1) / 2), SortedCounts(m - 1 - (m - 1) / 2));
+
+    // Reversed: each pair mirrored about the middle costs two comparisons and is exchanged (the middle element with itself when
+    // m is odd). That sorts the range, which splits into two sorted halves of ⌊m/2⌋.
+    static (ulong Compares, ulong Swaps) ReversedCounts(int m)
+        => m <= 1 ? (0, 0) : Add((ulong)(m + (m & 1)), (ulong)(m + 1) / 2, SortedCounts(m / 2), SortedCounts(m / 2));
+
+    // All equal: every comparison stops its scan, so the pairs are exchanged as for reversed input, and both halves are all equal.
+    static (ulong Compares, ulong Swaps) EqualCounts(int m)
+        => m <= 1 ? (0, 0) : Add((ulong)(m + (m & 1)), (ulong)(m + 1) / 2, EqualCounts(m / 2), EqualCounts(m / 2));
+
+    static (ulong Compares, ulong Swaps) Add(ulong compares, ulong swaps, (ulong Compares, ulong Swaps) left, (ulong Compares, ulong Swaps) right)
+        => (compares + left.Compares + right.Compares, swaps + left.Swaps + right.Swaps);
 }
