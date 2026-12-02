@@ -183,6 +183,50 @@ public class SimdMergeSortTests : SortTestsBase
         await Assert.That(heads).IsLessThanOrEqualTo(maxHeads);
     }
 
+    /// <summary>
+    /// The paper's choice of the next unit: after each comparison of two list heads, the next unit is read from the list whose head is
+    /// smaller, and from the first list, whose head has the lower index, when the heads are equal. With four lanes or fewer the choice is
+    /// computed from the comparison and otherwise branched on; both must read the same unit.
+    /// </summary>
+    [Test]
+    [Arguments(1000)]
+    [Arguments(5000)]
+    public async Task NextUnitComesFromTheSmallerHead(int n)
+    {
+        List<string> problems = [];
+        foreach (var pattern in new[] { "random", "fewDistinct", "pipeOrgan", "reversed" })
+        {
+            var ints = CrumSortTests.Pattern(pattern, n, n);
+            problems.AddRange(Check(ints, new ComparableComparer<int>(), $"int {pattern}"));
+            problems.AddRange(Check(Array.ConvertAll(ints, static x => (long)x), new ComparableComparer<long>(), $"long {pattern}"));
+            problems.AddRange(Check(ints, new AscendingInt(), $"one lane {pattern}"));
+        }
+        await Assert.That(problems).IsEmpty();
+
+        static List<string> Check<T, TComparer>(T[] input, TComparer comparer, string label) where TComparer : IComparer<T>
+        {
+            var problems = new List<string>();
+            var heads = 0;
+            var expected = -1;
+            var context = new VisualizationContext(
+                onCompare: (i, j, result, _, _) =>
+                {
+                    if (i < 0 || j < 0) return;
+                    heads++;
+                    expected = result < 0 ? i : result > 0 ? j : Math.Min(i, j);
+                },
+                onIndexRead: (index, _) =>
+                {
+                    if (expected < 0) return;
+                    if (index != expected) problems.Add($"{label}: read {index} after the heads, expected {expected}");
+                    expected = -1;
+                });
+            SimdMergeSort.Sort(input.ToArray().AsSpan(), comparer, context);
+            if (heads == 0) problems.Add($"{label}: no head was compared");
+            return problems;
+        }
+    }
+
     /// <summary>A comparer other than the natural order runs one-lane vectors, whose networks follow the same counts with K = 1.</summary>
     [Test]
     public async Task OneLanePathFollowsThePaperWithKEqualToOne()

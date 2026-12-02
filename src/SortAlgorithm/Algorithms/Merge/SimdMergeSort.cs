@@ -9,12 +9,13 @@ namespace SortAlgorithm.Algorithms;
 /// <summary>
 /// Chhugani らの SIMD マージソート（2008）です。K 本のベクトルに K² 要素を読み込み、レーンごとの odd-even 整列網と転置で長さ K の整列列を作り、
 /// 2 つの整列列をバイトニックマージ網で 1 単位ずつ併合することを、キャッシュに収まるブロックの中で、続いてブロックをまたいで繰り返します。
-/// 併合のたびに分岐するのは次の単位をどちらの列から読むかだけで、それ以外の比較はすべてベクトルの最小・最大で行います。
+/// 併合でキーによって決まるのは次の単位をどちらの列から読むかだけで、2 つの列の先頭を 1 回比べて決めます。それ以外の比較はすべてベクトルの最小・最大で行います。
 /// <br/>
 /// Chhugani et al.'s SIMD merge sort (2008). K² elements are loaded into K vectors, every lane is sorted by an odd-even sorting network
 /// across the vectors, and a transpose turns each vector into a sorted sequence of K elements. Pairs of sorted sequences are then merged one
-/// unit at a time by a bitonic merge network, first inside blocks that fit in the cache and then across the blocks. The only branch of a
-/// merge chooses which sequence the next unit is read from; every other comparison is a vector minimum and maximum.
+/// unit at a time by a bitonic merge network, first inside blocks that fit in the cache and then across the blocks. The only thing in a
+/// merge that depends on the keys is which sequence the next unit is read from, chosen by one comparison of the two heads; every other comparison
+/// is a vector minimum and maximum.
 /// </summary>
 /// <remarks>
 /// <para><strong>Theoretical Conditions for Correct SIMD Merge Sort:</strong></para>
@@ -51,13 +52,21 @@ namespace SortAlgorithm.Algorithms;
 /// time when it has two or three, and one 4K-wide unit when it has one. This is the paper's rule for a full block (four networks in flight)
 /// and the rule of its analysis for the levels across blocks. A unit is never wider than the sequences it merges. Merges run at once advance
 /// one network each in turn.</description></item>
+/// <item><description>Choice of the next unit: with K ≤ 4 the position of the next unit and the advances of both lists are computed from the
+/// comparison of the heads with masks, not branched on. A merge then chooses once every K elements, and on unordered keys the choice is close to
+/// a coin toss that a branch predictor cannot learn; the paper's scalar merge sort uses conditional moves for the same reason. On ordered keys,
+/// which a branch predictor learns, the masked choice measured slower: the position of the next load depends on the comparison, which a
+/// predicted branch does not wait for. With 8 or 16 lanes the branch is kept, which measured faster: it is taken less often per element and is
+/// predicted on ordered input. Both forms compare the same heads in the same order, and both take the first list's unit when the heads are
+/// equal.</description></item>
 /// <item><description>Lengths: the paper takes N and M as powers of two. Here every position from n on holds, virtually, the largest key, so
 /// sequences keep their lengths; a vector that reaches past n is loaded with those lanes filled with the largest key and stored without them.
 /// A pair whose second sequence starts at or past the end of its block is copied unchanged. The chunk that holds element n − 1 is transposed
 /// once before its network, so that each of its vectors sorts K consecutive positions and the filled lanes end up past n.</description></item>
 /// <item><description>Omitted: the parallel steps (4.3) and the multiway merging of the paper's Section 4.4, which merges all blocks in one
 /// pass when the merges across blocks are bound by memory bandwidth. The network's shuffles are single-vector lane permutations and blends
-/// rather than the paper's two-register shuffles; they perform the same comparators.</description></item>
+/// rather than the paper's two-register shuffles; they perform the same comparators. The cross-platform vector API has no permutation of two
+/// vectors; the two-register form written with it for four lanes and two measured no faster in WebAssembly and slower natively.</description></item>
 /// <item><description>Buffers: 0 is the input and 1 an auxiliary array of n elements; each merge level reads one and writes the other, and each
 /// block starts so that the last level ends in the input.</description></item>
 /// <item><description>Observation: a vector load is reported as one read per lane that holds an element, a vector store as one write per
@@ -101,6 +110,9 @@ public static class SimdMergeSort
 
     // Four networks in flight: four merges with K-wide units, two with 2K-wide units, or one with a 4K-wide unit.
     const int NETWORKS_IN_FLIGHT = 4;
+
+    // The most lanes with which the position of the next unit is computed from the comparison of the heads instead of branched on.
+    const int BRANCHLESS_CHOICE_LANES = 4;
 
     /// <summary>
     /// Sorts the elements in the specified span in ascending order using the default comparer.
@@ -478,7 +490,11 @@ public static class SimdMergeSort
                     }
                     else
                     {
-                        if (s.X < s.XEnd && (s.Y >= s.YEnd || !src.IsLessAt(s.Y, s.X)))
+                        if (TLanes.Count <= BRANCHLESS_CHOICE_LANES && s.X < s.XEnd && s.Y < s.YEnd)
+                        {
+                            p = TakeSmallerHead(src, ref s, 2 * k);
+                        }
+                        else if (s.X < s.XEnd && (s.Y >= s.YEnd || !src.IsLessAt(s.Y, s.X)))
                         {
                             p = s.X;
                             s.X += 2 * k;
@@ -540,7 +556,11 @@ public static class SimdMergeSort
                 Store(dst, s.Out + 3 * k, n, low3);
                 s.Out += 4 * k;
 
-                if (s.X < s.XEnd && (s.Y >= s.YEnd || !src.IsLessAt(s.Y, s.X)))
+                if (TLanes.Count <= BRANCHLESS_CHOICE_LANES && s.X < s.XEnd && s.Y < s.YEnd)
+                {
+                    p = TakeSmallerHead(src, ref s, 4 * k);
+                }
+                else if (s.X < s.XEnd && (s.Y >= s.YEnd || !src.IsLessAt(s.Y, s.X)))
                 {
                     p = s.X;
                     s.X += 4 * k;
@@ -590,7 +610,11 @@ public static class SimdMergeSort
                     else
                     {
                         TVec loaded;
-                        if (s.X < s.XEnd && (s.Y >= s.YEnd || !src.IsLessAt(s.Y, s.X)))
+                        if (TLanes.Count <= BRANCHLESS_CHOICE_LANES && s.X < s.XEnd && s.Y < s.YEnd)
+                        {
+                            loaded = Load(src, TakeSmallerHead(src, ref s, k), n);
+                        }
+                        else if (s.X < s.XEnd && (s.Y >= s.YEnd || !src.IsLessAt(s.Y, s.X)))
                         {
                             loaded = Load(src, s.X, n);
                             s.X += k;
@@ -614,6 +638,22 @@ public static class SimdMergeSort
                     s.Out += k;
                 }
             }
+        }
+
+        /// <summary>
+        /// The choice of the next unit when both lists still hold one: the unit at the smaller head, and the first list's when the heads are
+        /// equal. Returns its position and advances that list by <paramref name="unit"/>. The position and both advances are computed from
+        /// the comparison, without a branch on it.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static int TakeSmallerHead(in SortSpan<T, TComparer, TContext> src, ref MergeState s, int unit)
+        {
+            // Every bit set when the head of the second list is smaller, none otherwise.
+            var second = -BooleanBits.ToByte(src.IsLessAt(s.Y, s.X));
+            var p = s.X + ((s.Y - s.X) & second);
+            s.X += unit & ~second;
+            s.Y += unit & second;
+            return p;
         }
 
         /// <summary>
