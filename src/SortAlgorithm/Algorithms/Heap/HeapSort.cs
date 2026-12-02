@@ -61,7 +61,9 @@ namespace SortAlgorithm.Algorithms;
 /// The comparisons and their order are unchanged. float, double and Half keep the branch, because their NaN-aware comparison branches internally.</description></item>
 /// <item><description>The build runs in its own method so that each phase's sift loop gets its own JIT inlining budget.</description></item>
 /// <item><description>During the build, a node already in heap order is left in place without being read out and written back, as in libc++'s <c>__sift_down</c>.</description></item>
-/// <item><description>Despite O(n log n) guarantee, often slower than Quicksort in practice due to poor cache performance</description></item>
+/// <item><description>Its poor cache locality makes it slower than partitioning sorts once the array outgrows the cache. While the array fits in cache, it can be
+/// faster than a plain <see cref="QuickSort"/>: the larger child is chosen without a branch (except for float, double and Half), while Quicksort's scans
+/// branch on every comparison.</description></item>
 /// </list>
 /// <para><strong>History:</strong></para>
 /// <para>Tree selection (<see cref="TournamentSort"/>) came first: Friend described it in 1956, and Williams published heapsort

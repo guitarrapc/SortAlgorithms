@@ -20,7 +20,8 @@ namespace SortAlgorithm.Algorithms;
 /// <list type="number">
 /// <item><description><strong>Pivot Selection:</strong> A pivot element is selected from the array.
 /// This implementation uses the middle element of the range as the pivot.
-/// While this is simple, it can lead to worst-case O(n²) performance on sorted or reverse-sorted arrays.
+/// With the middle element, sorted and reverse-sorted input split evenly and are the cheapest inputs. The quadratic case is an input
+/// that keeps putting the smallest or largest key of each range at its middle position, such as pipe organ (ascending, then descending).
 /// More sophisticated implementations use median-of-three, median-of-nine, or random pivot selection to reduce worst-case probability.</description></item>
 /// <item><description><strong>Partitioning (Hoare Partition Scheme):</strong> The array is rearranged so that elements less than the pivot are on the left,
 /// and elements greater than the pivot are on the right. This implementation uses Hoare's partitioning scheme:
@@ -49,9 +50,9 @@ namespace SortAlgorithm.Algorithms;
 /// <item><description>Family      : Partitioning (Divide and Conquer)</description></item>
 /// <item><description>Stable      : No (partitioning does not preserve relative order of equal elements)</description></item>
 /// <item><description>In-place    : Yes (O(log n) auxiliary space for explicit stack, guaranteed by smaller-partition-first strategy)</description></item>
-/// <item><description>Best case   : Θ(n log n) - Balanced partitions (pivot divides array into two equal halves)</description></item>
+/// <item><description>Best case   : Θ(n log n) - Balanced partitions (pivot divides array into two equal halves); with the middle pivot, sorted and reverse-sorted input reach it</description></item>
 /// <item><description>Average case: Θ(n log n) - Expected number of comparisons: 2n ln n ≈ 1.39n log₂ n</description></item>
-/// <item><description>Worst case  : O(n²) - Occurs when pivot is always the smallest or largest element (e.g., sorted or reverse-sorted arrays with poor pivot selection)</description></item>
+/// <item><description>Worst case  : O(n²) - Occurs when the pivot is always the smallest or largest element of its range; with the middle pivot, pipe organ input does this</description></item>
 /// <item><description>Comparisons : 2n ln n (average) - Each partitioning pass compares elements with the pivot</description></item>
 /// <item><description>Swaps       : n ln n / 3 (average) - Hoare's scheme performs fewer swaps than Lomuto's scheme</description></item>
 /// <item><description>Index Reads : Θ(n log n) average, O(n²) worst - every partition level reads each element of the range it splits</description></item>
@@ -62,15 +63,13 @@ namespace SortAlgorithm.Algorithms;
 /// <para><strong>Advantages of Hoare Partition Scheme:</strong></para>
 /// <list type="bullet">
 /// <item><description>Fewer swaps than Lomuto's scheme: approximately 3 times fewer on average</description></item>
-/// <item><description>Better performance on arrays with many duplicate elements</description></item>
-/// <item><description>Bidirectional scanning improves cache locality</description></item>
+/// <item><description>Equal keys stop both scans, so a range of equal keys splits in half instead of degrading to O(n²) as in Lomuto's scheme</description></item>
 /// </list>
 /// <para><strong>Disadvantages and Limitations:</strong></para>
 /// <list type="bullet">
-/// <item><description>Worst-case O(n²) performance on sorted or reverse-sorted arrays with poor pivot selection</description></item>
+/// <item><description>Worst-case O(n²) comparisons on inputs that keep putting an extreme key at the middle position, such as pipe organ</description></item>
 /// <item><description>Not stable: relative order of equal elements is not preserved</description></item>
-/// <item><description>Worst-case O(n²) comparisons/swaps on already-sorted or reverse-sorted arrays with poor pivot selection</description></item>
-/// <item><description>Poor performance on arrays with many duplicate elements (use 3-way partitioning instead)</description></item>
+/// <item><description>Exchanges equal keys needlessly: a range of identical keys costs n/2 exchanges per partition, which 3-way partitioning avoids</description></item>
 /// </list>
 /// <para><strong>Comparer contract:</strong></para>
 /// <para>The Hoare scans stop at the pivot value and at the pairs already swapped, which only a consistent comparer guarantees. Element
@@ -78,7 +77,15 @@ namespace SortAlgorithm.Algorithms;
 /// the checks are compiled out for it. A comparer that is not a consistent total order can make the sort throw
 /// <see cref="InvalidOperationException"/>. Either way the range keeps its elements, in an unspecified order, and nothing outside the range
 /// is read or written.</para>
+/// <para><strong>History:</strong></para>
+/// <para>C. A. R. Hoare invented Quicksort and described it in "Quicksort", The Computer Journal 5(1), 1962. This implementation takes the
+/// form N. Wirth gives in Algorithms and Data Structures (Oberon version, 2004), §2.3.3 "Partition Sort": the middle element as the
+/// comparand, scans that stop at keys equal to it so that it is a sentinel for both, and the non-recursive version that stacks the request
+/// for the longer partition and continues with the shorter one, which bounds the stack to log n. Wirth notes that with the middle element
+/// the initially sorted array becomes the optimal case, and that Hoare suggests choosing the comparand at random or as the median of a
+/// small sample.</para>
 /// <para><strong>Reference:</strong></para>
+/// <para>N. Wirth, Algorithms and Data Structures (Oberon version), §2.3.3: https://people.inf.ethz.ch/wirth/AD.pdf</para>
 /// <para>Wiki: https://en.wikipedia.org/wiki/Quicksort</para>
 /// </remarks>
 public static class QuickSort
