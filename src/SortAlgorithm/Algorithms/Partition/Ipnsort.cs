@@ -1094,7 +1094,12 @@ public static class Ipnsort
     {
         // Like the SortSpan primitive specializations: for value type TComparer the 'is' check
         // and every typeof check are JIT constants, so exactly one exchange form survives.
+        // NetWasm copies the comparer for the 'is' check at every exchange, so there the types answer it.
+#if NETWASM
+        if (SortSpan<T, TComparer, TContext>.IsNaturalPrimitive)
+#else
         if (s.Comparer is IComparableComparer)
+#endif
         {
             if (typeof(T) == typeof(byte)) { MinMax(ref Unsafe.As<T, byte>(ref a), ref Unsafe.As<T, byte>(ref b)); return; }
             if (typeof(T) == typeof(sbyte)) { MinMax(ref Unsafe.As<T, sbyte>(ref a), ref Unsafe.As<T, sbyte>(ref b)); return; }
@@ -1353,7 +1358,12 @@ public static class Ipnsort
     {
         // Like the SortSpan primitive specializations: for value type TComparer the 'is' check
         // and every typeof check are JIT constants, so exactly one select form survives.
+        // NetWasm copies the comparer for the 'is' check at every element, so there the types answer it.
+#if NETWASM
+        if (SortSpan<T, TComparer, TContext>.IsNaturalPrimitive)
+#else
         if (s.Comparer is IComparableComparer)
+#endif
         {
             if (Unsafe.SizeOf<T>() == sizeof(int)
                 && (typeof(T) == typeof(int) || typeof(T) == typeof(uint) || typeof(T) == typeof(float)))

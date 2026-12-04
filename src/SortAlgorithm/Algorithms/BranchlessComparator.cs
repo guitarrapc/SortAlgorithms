@@ -24,7 +24,7 @@ internal static class BranchlessComparator
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
-        if (typeof(TContext) == typeof(NullContext) && UseVectorSelect<T, TComparer>(s.Comparer))
+        if (typeof(TContext) == typeof(NullContext) && UseVectorSelect(s))
         {
             WriteMinMax(s, lower, upper, minAt: lower, maxAt: upper);
             return;
@@ -44,7 +44,7 @@ internal static class BranchlessComparator
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
-        if (typeof(TContext) == typeof(NullContext) && UseVectorSelect<T, TComparer>(s.Comparer))
+        if (typeof(TContext) == typeof(NullContext) && UseVectorSelect(s))
         {
             WriteMinMax(s, lower, upper, minAt: upper, maxAt: lower);
             return;
@@ -59,10 +59,20 @@ internal static class BranchlessComparator
     /// True when <typeparamref name="T"/> is a primitive type that <see cref="Vector128{T}"/> supports, compared in its natural
     /// order, and 128-bit vectors are hardware accelerated. Both operands are JIT-time constants for a struct comparer.
     /// </summary>
+    /// <remarks>
+    /// The span comes by <c>in</c> so that no comparer is passed by value: NetWasm copied a comparer argument at every comparator.
+    /// Under NETWASM the types answer the question (<see cref="SortSpan{T, TComparer, TContext}.IsNaturalPrimitive"/>).
+    /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool UseVectorSelect<T, TComparer>(TComparer comparer)
+    private static bool UseVectorSelect<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s)
         where TComparer : IComparer<T>
-        => Vector128.IsHardwareAccelerated && comparer is IComparableComparer
+        where TContext : ISortContext
+        => Vector128.IsHardwareAccelerated &&
+#if NETWASM
+           SortSpan<T, TComparer, TContext>.IsNaturalPrimitive
+#else
+           s.Comparer is IComparableComparer
+#endif
            && (typeof(T) == typeof(byte) || typeof(T) == typeof(sbyte)
             || typeof(T) == typeof(ushort) || typeof(T) == typeof(short)
             || typeof(T) == typeof(uint) || typeof(T) == typeof(int)
@@ -73,7 +83,7 @@ internal static class BranchlessComparator
     /// <summary>
     /// Reads s[<paramref name="lower"/>] and s[<paramref name="upper"/>], selects their minimum and maximum in a vector register in the
     /// order <see cref="IComparable{T}.CompareTo"/> defines, and writes them to <paramref name="minAt"/> and <paramref name="maxAt"/>.
-    /// Only for the types <see cref="UseVectorSelect{T, TComparer}"/> accepts.
+    /// Only for the types <see cref="UseVectorSelect{T, TComparer, TContext}"/> accepts.
     /// </summary>
     /// <remarks>
     /// The results are written straight from the vector register. Returned through <c>out</c> parameters, they went through a

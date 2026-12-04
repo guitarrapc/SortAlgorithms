@@ -72,8 +72,9 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     /// <c>_comparer is IComparableComparer</c>, whose result only a primitive type uses. NetWasm copies the comparer to a stack frame of its
     /// own for that test, and in a loop it entered and left the frame at every comparison. A test of the types alone needs no copy.
     /// <see cref="NumberComparer{T}"/> orders the integer types the same way.
+    /// A helper outside this type that chooses a form for a primitive type per element reads it too, in place of the comparer.
     /// </summary>
-    private static bool IsNaturalPrimitive
+    internal static bool IsNaturalPrimitive
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
