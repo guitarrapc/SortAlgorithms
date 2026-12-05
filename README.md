@@ -46,20 +46,20 @@ Measured at each category's largest size. "≈ 2nd" means the 99.9% confidence i
 
 | Category | n | Random | 1-Moved | Sorted | Reversed | PipeOrgan | ManyDup |
 |---|--:|---|---|---|---|---|---|
-| Exchange | 1024 | **CombSort**<br>×2.57 vs 2nd 🟢 | **CocktailShakerSort**<br>×11.43 vs 2nd 🟢 | **CocktailShakerSort**<br>×1.31 vs 2nd 🟢 | **CircleSort**<br>×1.15 vs 2nd 🟢 | **CombSort**<br>×4.81 vs 2nd 🟢 | **CombSort**<br>×3.06 vs 2nd 🟢 |
-| Selection | 1024 | **DoubleSelectionSortSimd**<br>≈ 2nd 🟢 | **DoubleSelectionSortSimd**<br>×1.50 vs 2nd 🟢 | **DoubleSelectionSortSimd**<br>×1.54 vs 2nd 🟢 | **DoubleSelectionSortSimd**<br>×1.03 vs 2nd 🟢 | **DoubleSelectionSortSimd**<br>×1.62 vs 2nd 🟢 | **BingoSort**<br>×2.82 vs 2nd 🟢 |
-| Insertion | 8192 | **ShellSortKnuth1973**<br>×1.08 vs 2nd 🟢 | **InsertionSort**<br>×1.19 vs 2nd 🟢 | **InsertionSort**<br>×1.22 vs 2nd 🟡 | **ShellSortKnuth1973**<br>×1.15 vs 2nd 🟢 | **ShellSortKnuth1973**<br>×1.12 vs 2nd 🟢 | **ShellSortSedgewick1986**<br>×1.02 vs 2nd 🟢 |
-| Merge | 8192 | **SimdMergeSort**<br>×3.30 vs 2nd 🟢 | **TimSort**<br>×1.56 vs 2nd 🟡 | **SpinSort**<br>≈ 2nd 🔴 | **NaturalMergeSort**<br>≈ 2nd 🟢 | **Driftsort**<br>≈ 2nd 🟡 | **Driftsort**<br>×1.42 vs 2nd 🟢 |
-| MergeSlow | 1024 | **StrandSort**<br>only one 🟢 | **StrandSort**<br>only one 🟡 | **StrandSort**<br>only one 🟢 | **StrandSort**<br>only one 🟢 | **StrandSort**<br>only one 🟢 | **StrandSort**<br>only one 🟢 |
-| Heap | 8192 | **HeapSort**<br>×1.02 vs 2nd 🟢 | **SmoothSort**<br>×3.17 vs 2nd 🟢 | **SmoothSort**<br>×3.64 vs 2nd 🟢 | **PairingHeapSort**<br>×3.13 vs 2nd 🟢 | **PairingHeapSort**<br>×1.07 vs 2nd 🟢 | **HeapSort**<br>×1.01 vs 2nd 🟢 |
-| Partition | 8192 | **SimdQuickSort**<br>×3.07 vs 2nd 🟢 | **FluxSort**<br>×1.32 vs 2nd 🟢 | **Ips4oSort**<br>≈ 2nd 🔴 | **Ips4oSort**<br>≈ 2nd 🟡 | **FluxSort**<br>×1.28 vs 2nd 🟢 | **SimdQuickSort**<br>×1.17 vs 2nd 🟢 |
-| Distribution | 8192 | **PigeonSortInteger**<br>×1.40 vs 2nd 🟢 | **PigeonSortInteger**<br>×1.23 vs 2nd 🟢 | **SpreadSort**<br>×4.41 vs 2nd 🔴 | **PigeonSortInteger**<br>×1.37 vs 2nd 🟢 | **PigeonSortInteger**<br>×1.38 vs 2nd 🟢 | **PigeonSortInteger**<br>×1.27 vs 2nd 🟢 |
-| Network | 8192 | **BitonicSortAnyLengthSimd**<br>×3.07 vs 2nd 🟢 | **BitonicSortAnyLengthSimd**<br>×2.62 vs 2nd 🟢 | **BitonicSortAnyLengthSimd**<br>×2.61 vs 2nd 🟢 | **BitonicSortAnyLengthSimd**<br>×2.66 vs 2nd 🟢 | **BitonicSortAnyLengthSimd**<br>×2.58 vs 2nd 🟢 | **BitonicSortAnyLengthSimd**<br>×3.18 vs 2nd 🟢 |
-| Tree | 8192 | **BinaryTreeSort**<br>×1.22 vs 2nd 🟢 | **CartesianTreeSort**<br>×2.16 vs 2nd 🟢 | **CartesianTreeSort**<br>×2.01 vs 2nd 🟢 | **CartesianTreeSort**<br>×1.95 vs 2nd 🟢 | **CartesianTreeSort**<br>×2.03 vs 2nd 🟢 | **BalancedBinaryTreeSort**<br>×1.07 vs 2nd 🟢 |
-| Scaling | 1048576 | **PigeonSortInteger**<br>×1.73 vs 2nd 🔴 | **FlatStableSort**<br>≈ 2nd 🟡 | **Ips4oSort**<br>≈ 2nd 🟢 | **Ipnsort**<br>≈ 2nd 🟢 | **Driftsort**<br>≈ 2nd 🟢 | **Driftsort**<br>×1.07 vs 2nd 🟢 |
-| Small | 64 | **SimdQuickSort**<br>×1.18 vs 2nd 🟢 | **InsertionSort**<br>×1.19 vs 2nd 🟢 | **CocktailShakerSort**<br>×1.03 vs 2nd 🟢 | **PowerSort**<br>≈ 2nd 🟢 | **PowerSort**<br>≈ 2nd 🟡 | **SimdQuickSort**<br>×1.20 vs 2nd 🟢 |
+| Exchange | 1024 | **CombSort**<br>×2.55 vs 2nd 🟢 | **CocktailShakerSort**<br>×11.28 vs 2nd 🔴 | **CocktailShakerSort**<br>≈ 2nd 🔴 | **CircleSort**<br>×1.14 vs 2nd 🟢 | **CombSort**<br>×4.85 vs 2nd 🟢 | **CombSort**<br>×3.05 vs 2nd 🟢 |
+| Selection | 1024 | **SelectionSortSimd**<br>≈ 2nd 🟢 | **DoubleSelectionSortSimd**<br>×1.50 vs 2nd 🟢 | **DoubleSelectionSortSimd**<br>×1.53 vs 2nd 🟢 | **DoubleSelectionSortSimd**<br>×1.02 vs 2nd 🟢 | **DoubleSelectionSortSimd**<br>×1.63 vs 2nd 🟢 | **BingoSort**<br>×2.83 vs 2nd 🟢 |
+| Insertion | 8192 | **ShellSortKnuth1973**<br>×1.07 vs 2nd 🟢 | **InsertionSort**<br>×1.25 vs 2nd 🟢 | **InsertionSort**<br>×1.24 vs 2nd 🟢 | **ShellSortKnuth1973**<br>×1.15 vs 2nd 🟢 | **ShellSortKnuth1973**<br>×1.12 vs 2nd 🟢 | **ShellSortSedgewick1986**<br>×1.02 vs 2nd 🟢 |
+| Merge | 8192 | **SimdMergeSort**<br>×3.23 vs 2nd 🟢 | **TimSort**<br>×1.57 vs 2nd 🟡 | **Glidesort**<br>×1.06 vs 2nd 🟢 | **Glidesort**<br>≈ 2nd 🟡 | **Driftsort**<br>≈ 2nd 🟢 | **Driftsort**<br>×1.30 vs 2nd 🟡 |
+| MergeSlow | 1024 | **StrandSort**<br>only one 🟢 | **StrandSort**<br>only one 🟢 | **StrandSort**<br>only one 🔴 | **StrandSort**<br>only one 🟢 | **StrandSort**<br>only one 🟢 | **StrandSort**<br>only one 🟢 |
+| Heap | 8192 | **HeapSortBranchless**<br>×1.15 vs 2nd 🟢 | **SmoothSort**<br>×3.18 vs 2nd 🟢 | **SmoothSort**<br>×3.62 vs 2nd 🟢 | **PairingHeapSort**<br>×3.12 vs 2nd 🟢 | **PairingHeapSort**<br>×1.12 vs 2nd 🟢 | **HeapSortBranchless**<br>×1.13 vs 2nd 🟢 |
+| Partition | 8192 | **SimdQuickSort**<br>×3.47 vs 2nd 🟢 | **FluxSort**<br>×1.32 vs 2nd 🟢 | **Ips4oSort**<br>≈ 2nd 🔴 | **Ips4oSort**<br>≈ 2nd 🔴 | **FluxSort**<br>×1.26 vs 2nd 🟢 | **SimdQuickSort**<br>×1.13 vs 2nd 🟢 |
+| Distribution | 8192 | **PigeonSortInteger**<br>×1.40 vs 2nd 🟢 | **PigeonSortInteger**<br>×1.24 vs 2nd 🟢 | **SpreadSort**<br>×4.72 vs 2nd 🔴 | **PigeonSortInteger**<br>×1.40 vs 2nd 🟢 | **PigeonSortInteger**<br>×1.53 vs 2nd 🟢 | **PigeonSortInteger**<br>×1.30 vs 2nd 🟢 |
+| Network | 8192 | **BitonicSortAnyLengthSimd**<br>×3.04 vs 2nd 🟢 | **BitonicSortAnyLengthSimd**<br>×2.59 vs 2nd 🟢 | **BitonicSortAnyLengthSimd**<br>×2.59 vs 2nd 🟢 | **BitonicSortAnyLengthSimd**<br>×2.64 vs 2nd 🟢 | **BitonicSortAnyLengthSimd**<br>×2.57 vs 2nd 🟢 | **BitonicSortAnyLengthSimd**<br>×3.19 vs 2nd 🟢 |
+| Tree | 8192 | **BinaryTreeSort**<br>×1.23 vs 2nd 🟢 | **CartesianTreeSort**<br>×2.13 vs 2nd 🟢 | **CartesianTreeSort**<br>×2.00 vs 2nd 🟢 | **CartesianTreeSort**<br>×1.96 vs 2nd 🟢 | **CartesianTreeSort**<br>×2.03 vs 2nd 🟢 | **BalancedBinaryTreeSort**<br>×1.07 vs 2nd 🟢 |
+| Scaling | 1048576 | **PigeonSortInteger**<br>×1.84 vs 2nd 🔴 | **FlatStableSort**<br>≈ 2nd 🟡 | **Glidesort**<br>≈ 2nd 🟢 | **Glidesort**<br>≈ 2nd 🟢 | **Driftsort**<br>≈ 2nd 🟢 | **Driftsort**<br>×1.06 vs 2nd 🟡 |
+| Small | 64 | **BitonicSortAnyLengthSimd**<br>≈ 2nd 🟡 | **InsertionSort**<br>≈ 2nd 🟢 | **SpinSort**<br>≈ 2nd 🟢 | **PowerSort**<br>≈ 2nd 🟢 | **PowerSort**<br>≈ 2nd 🔴 | **SimdQuickSort**<br>×1.19 vs 2nd 🟢 |
 
-Measured 2026-12-02 09:08 UTC on AMD EPYC 9V74 3.69GHz in [workflow run](https://github.com/guitarrapc/SortAlgorithms/actions/runs/46836254437). The full BenchmarkDotNet tables are in that run's artifacts.
+Measured 2026-12-05 09:02 UTC on AMD EPYC 9V74 3.19GHz in [workflow run](https://github.com/guitarrapc/SortAlgorithms/actions/runs/47495947051). The full BenchmarkDotNet tables are in that run's artifacts.
 
 <!-- BENCHMARK_END -->
 
