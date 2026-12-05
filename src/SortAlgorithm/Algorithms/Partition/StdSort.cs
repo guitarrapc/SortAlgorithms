@@ -1152,7 +1152,7 @@ public static class StdSort
 
     /// <summary>
     /// 1 when the child at <paramref name="childI"/> is less than its right sibling (libc++'s <c>comp(*child_i, *(child_i + 1))</c>), else 0.
-    /// The result is added to the child index instead of branched on, as Rust's heapsort and <see cref="HeapSort"/> do, because the branch
+    /// The result is added to the child index instead of branched on, as Rust's heapsort and <see cref="HeapSortBranchless"/> do, because the branch
     /// is mispredicted about half the time. Floating-point types keep the branch: their natural comparison branches on NaN internally.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

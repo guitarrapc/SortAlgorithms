@@ -65,6 +65,15 @@ public class ObservationCoordinateTests
                 var sliced = Wrap(array, context).Slice(start, length, bufferId);
                 HeapSort.SortCore(sliced, 0, length);
             });
+
+        // 分割ソートの退避先として呼ばれるのはこちら（HeapSortBranchless.SortFallbackCore 経由）。
+        yield return () => new CoreCase(
+            "HeapSortBranchless.SortCore", SortPhase.HeapBuild, 2, SortPhase.HeapExtract,
+            static (array, start, length, bufferId, context) =>
+            {
+                var sliced = Wrap(array, context).Slice(start, length, bufferId);
+                HeapSortBranchless.SortCore(sliced, 0, length);
+            });
     }
 
     /// <summary>
@@ -191,6 +200,7 @@ public class ObservationCoordinateTests
         yield return () => new AlgorithmCase("PDQSort", static (a, c) => PDQSort.Sort(a.AsSpan(), c));
         yield return () => new AlgorithmCase("PDQSortBranchless", static (a, c) => PDQSortBranchless.Sort(a.AsSpan(), c));
         yield return () => new AlgorithmCase("HeapSort", static (a, c) => HeapSort.Sort(a.AsSpan(), c));
+        yield return () => new AlgorithmCase("HeapSortBranchless", static (a, c) => HeapSortBranchless.Sort(a.AsSpan(), c));
         yield return () => new AlgorithmCase("SymMergeSort", static (a, c) => SymMergeSort.Sort(a.AsSpan(), c));
         yield return () => new AlgorithmCase("QuadSort", static (a, c) => QuadSort.Sort(a.AsSpan(), c));
         yield return () => new AlgorithmCase("CycleSort", static (a, c) => CycleSort.Sort(a.AsSpan(), c));

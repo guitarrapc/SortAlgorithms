@@ -5,24 +5,26 @@ namespace SortAlgorithm.Algorithms;
 
 /// <summary>
 /// 配列から、常に最小の要素をルートにもつヒープ（最小二分ヒープ）を作成します（この時点で不安定）。
-/// その後、ルート（最小値）を末尾へ移し、末尾にあった要素をルートから sift-down してヒープサイズを縮小します。
+/// その後、ルート（最小値）を末尾要素と交換し、ヒープサイズを縮小してヒープ構造を再維持します。
 /// これにより降順の配列が得られるため、最後に反転して昇順にします。
+/// 本実装は <see cref="HeapSort"/> の向きを逆にした形で、ふるい落としの各段で親と小さいほうの子を交換します。
 /// <br/>
 /// Builds a min-heap (binary heap) from the array where the root always contains the minimum element (which is inherently unstable).
-/// Then, moves the root (minimum) to the end, sifts the former last element down from the root, and reduces the heap size.
+/// Then, swaps the root (minimum) with the last element, reduces the heap size, and re-establishes the heap property.
 /// This produces a descending array, which is then reversed to obtain ascending order.
+/// This implementation is <see cref="HeapSort"/> with the order turned around: at every level the sift-down exchanges the node with its smaller child.
 /// </summary>
 /// <remarks>
 /// <para><strong>Theoretical Conditions for Correct MinHeapSort:</strong></para>
 /// <list type="number">
 /// <item><description><strong>Min-Heap Property Maintenance:</strong> Every parent node must be less than or equal to its children.
-/// For array index i, left child is at 2i+1 and right child is at 2i+2. This implementation correctly maintains this property through iterative heapify operations.</description></item>
+/// For array index i, left child is at 2i+1 and right child is at 2i+2. This implementation maintains this property through the iterative swap-based sift-down.</description></item>
 /// <item><description><strong>Build Heap Phase:</strong> Floyd's construction sifts down every internal node, from the last one (n/2 - 1) to the root, in O(n) time.</description></item>
-/// <item><description><strong>Extract Min Phase:</strong> Repeatedly reads the root (minimum) and the last element, sifts the last element down via Heapify, then writes the min to the end.
+/// <item><description><strong>Extract Min Phase:</strong> Repeatedly swaps the root (minimum element) with the last element, reduces the heap size by one, and re-heapifies from the new root.
 /// This produces a descending order because the smallest elements are moved to the end first.</description></item>
 /// <item><description><strong>Reverse Phase:</strong> After all extractions, the array is in descending order. A simple O(n) reversal converts it to ascending order.</description></item>
-/// <item><description><strong>Sift-Down:</strong> Top-down in both phases, as in <see cref="HeapSort"/>. At each level the two children are compared, then the sifted value is compared with the smaller one;
-/// the sift stops as soon as the value is not larger. The value is held aside while smaller children move up into the hole, and it is written once where it stops.</description></item>
+/// <item><description><strong>Sift-Down:</strong> Top-down in both phases, as in <see cref="HeapSort"/>. At each level the left child is compared with the node, then the right child with the smaller of those two;
+/// the node is swapped with the smaller child if that child is smaller, and the sift stops as soon as the node is not larger than either child.</description></item>
 /// </list>
 /// <para><strong>Performance Characteristics:</strong></para>
 /// <list type="bullet">
@@ -32,10 +34,10 @@ namespace SortAlgorithm.Algorithms;
 /// <item><description>Best case   : Θ(n) - when all keys are equal, every sift stops at its first level; with distinct keys the best case is Θ(n log n)</description></item>
 /// <item><description>Average case: Θ(n log n) - Build heap O(n) + n-1 extractions with O(log n) heapify each + O(n) reversal</description></item>
 /// <item><description>Worst case  : O(n log n) - Guaranteed upper bound regardless of input distribution</description></item>
-/// <item><description>Comparisons : ~2n log n - two per level: one between the children, one between the sifted value and the smaller child</description></item>
-/// <item><description>Swaps       : ~n/2 - Only from the final reversal step; extraction uses Read+Heapify+Write pattern with 0 swaps</description></item>
-/// <item><description>Index Reads : Θ(n log n) - every sift-down reads the children at each level it descends, plus n reads for the final reversal</description></item>
-/// <item><description>Index Writes: Θ(n log n) - every sift-down writes each level it descends, plus the reversal's n writes</description></item>
+/// <item><description>Comparisons : ~2n log n - 2 comparisons per level during sift-down (left child check + right child check)</description></item>
+/// <item><description>Swaps       : ~n log n - One swap per level during sift-down, plus n-1 root-to-end swaps in extraction and n/2 swaps in the final reversal</description></item>
+/// <item><description>Index Reads : Θ(n log n) - every sift-down reads the children at each level it descends</description></item>
+/// <item><description>Index Writes: Θ(n log n) - each swap writes two positions, so the writes follow the swap count</description></item>
 /// <item><description>Space       : O(1) - the heap occupies the input span itself</description></item>
 /// </list>
 /// <para><strong>Cache behaviour:</strong> poor locality — the heap's parent/child index arithmetic jumps through memory, so extraction misses cache far more than a sequential algorithm.</para>
@@ -47,11 +49,11 @@ namespace SortAlgorithm.Algorithms;
 /// </list>
 /// <para><strong>Implementation Notes:</strong></para>
 /// <list type="bullet">
-/// <item><description>Uses iterative heapify (loop) instead of recursive for better performance and stack safety</description></item>
+/// <item><description>This is the plain form, as <see cref="HeapSort"/> is: the sift-down exchanges at every level, the smaller child is found with a branch on each comparison,
+/// and extraction exchanges the root with the last element before sifting. The techniques that avoid the exchanges and the branch are in <see cref="HeapSortBranchless"/>.</description></item>
+/// <item><description>Uses iterative heapify (loop) instead of recursive for stack safety</description></item>
 /// <item><description>Builds min-heap then reverses for ascending sort (max-heap directly produces ascending order without reversal)</description></item>
-/// <item><description>As in <see cref="HeapSort"/>, the smaller child is selected by adding the comparison result to the index (except for float, double and Half),
-/// a node already in heap order is left in place during the build, and the build runs in its own method</description></item>
-/// <item><description>Despite O(n log n) guarantee, often slower than HeapSort in practice due to extra reversal step and poor cache performance</description></item>
+/// <item><description>Does the work of HeapSort plus the final reversal</description></item>
 /// </list>
 /// <para><strong>Reference:</strong></para>
 /// <para>Wiki: https://en.wikipedia.org/wiki/Heapsort</para>
@@ -145,59 +147,38 @@ public static class MinHeapSort
     /// <param name="s">The SortSpan wrapping the span to sort.</param>
     /// <param name="first">The inclusive start index of the range to sort.</param>
     /// <param name="last">The exclusive end index of the range to sort.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void SortCore<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int first, int last)
+    internal static void SortCore<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int first, int last)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
         var n = last - first;
 
         // Build min-heap
-        s.Context.OnPhase(SortPhase.HeapBuild, first, last - 1);
-        BuildHeap(s, first, last);
+        s.Context.OnPhase(SortPhase.MinHeapBuild, first, last - 1);
+        for (var i = first + n / 2 - 1; i >= first; i--)
+        {
+            Heapify(s, i, n, first);
+        }
 
         // Extract elements from min-heap (produces descending order)
         var totalExtractions = n - 1;
         for (var i = last - 1; i > first; i--)
         {
-            s.Context.OnPhase(SortPhase.HeapExtract, last - i, totalExtractions);
+            s.Context.OnPhase(SortPhase.MinHeapExtract, last - i, totalExtractions);
             s.Context.OnRole(first, BUFFER_MAIN, RoleType.CurrentMin);
 
-            // Save min (root) and the last element, then sift down the last element
-            var min = s.Read(first);
-            var lastVal = s.Read(i);
-            Heapify(s, first, i - first, first, lastVal);
-            s.Write(i, min);
+            // Move current root (minimum) to end
+            s.Swap(first, i);
 
             s.Context.OnRole(first, BUFFER_MAIN, RoleType.None);
+
+            // Re-heapify the reduced heap (standard sift-down)
+            Heapify(s, first, i - first, first);
         }
 
         // Reverse the range to convert descending order to ascending order
         s.Context.OnPhase(SortPhase.Reverse, first, last - 1);
         Reverse(s, first, last - 1);
-    }
-
-    /// <summary>
-    /// Builds a min-heap on [first..last) by sifting down every internal node, from the last one to the root.
-    /// </summary>
-    /// <remarks>
-    /// Kept out of line so that each phase gets its own inlining budget, as in <see cref="HeapSort"/>.
-    /// </remarks>
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void BuildHeap<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int first, int last)
-        where TComparer : IComparer<T>
-        where TContext : ISortContext
-    {
-        var n = last - first;
-        for (var i = first + n / 2; i-- > first;)
-        {
-            // Every node in this range has a left child. A node already in heap order is left in place,
-            // so it is neither read out nor written back.
-            var child = SmallerChild(s, 2 * (i - first) + 1 + first, last);
-            if (!s.IsLessAt(child, i, out var childValue, out var value)) continue;
-            s.Write(i, childValue);
-            Heapify(s, child, n, first, value);
-        }
     }
 
     /// <summary>
@@ -210,99 +191,46 @@ public static class MinHeapSort
     /// <param name="root">The index of the root node of the subtree to heapify.</param>
     /// <param name="size">The size of the heap (number of elements to consider).</param>
     /// <param name="offset">The starting index offset for the heap within the span.</param>
-    /// <param name="value">The value to sift down from the root position. Passed by the caller to avoid a redundant Read inside this method.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Heapify<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int root, int size, int offset, T value)
+    /// <remarks>
+    /// This method implements the sift-down operation to maintain the min-heap property.
+    /// It iteratively compares the parent node with its left and right children, swapping with the smaller child if needed,
+    /// and continues down the tree until the heap property is satisfied or a leaf node is reached.
+    /// <para>Time Complexity: O(log n) - Worst case traverses from root to leaf (height of the tree).</para>
+    /// <para>Space Complexity: O(1) - Uses iteration instead of recursion.</para>
+    /// </remarks>
+    private static void Heapify<T, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, int root, int size, int offset)
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
-        var hole = root;
-
-        if (typeof(T) == typeof(float) || typeof(T) == typeof(double) || typeof(T) == typeof(Half))
+        while (true)
         {
-            if (s.IsNaturalFloatingNaN(value))
+            var smallest = root;
+            var left = 2 * (root - offset) + 1 + offset;
+            var right = 2 * (root - offset) + 2 + offset;
+
+            // If left child is smaller than root
+            if (left < offset + size && s.IsLessAt(left, smallest))
             {
-                while (true)
-                {
-                    var left = 2 * (hole - offset) + 1 + offset;
+                smallest = left;
+            }
 
-                    if (left >= offset + size) break;
+            // If right child is smaller than smallest so far
+            if (right < offset + size && s.IsLessAt(right, smallest))
+            {
+                smallest = right;
+            }
 
-                    // Find smaller child
-                    var smallest = SmallerChild(s, left, offset + size);
-
-                    // If value is already <= smallest child, min-heap property is satisfied
-                    if (s.IsValueLessOrEqualWithNaNState(value, smallest, true)) break;
-
-                    // Move smaller child up to fill the hole
-                    s.Write(hole, s.Read(smallest));
-                    hole = smallest;
-                }
+            // If smallest is not root, swap and heapify the affected sub-tree
+            if (smallest != root)
+            {
+                s.Swap(root, smallest);
+                root = smallest;
             }
             else
             {
-                while (true)
-                {
-                    var left = 2 * (hole - offset) + 1 + offset;
-
-                    if (left >= offset + size) break;
-
-                    // Find smaller child
-                    var smallest = SmallerChild(s, left, offset + size);
-
-                    // If value is already <= smallest child, min-heap property is satisfied
-                    if (s.IsValueLessOrEqualWithNaNState(value, smallest, false)) break;
-
-                    // Move smaller child up to fill the hole
-                    s.Write(hole, s.Read(smallest));
-                    hole = smallest;
-                }
+                break;
             }
         }
-        else
-        {
-            while (true)
-            {
-                var left = 2 * (hole - offset) + 1 + offset;
-
-                if (left >= offset + size) break;
-
-                // Find smaller child
-                var smallest = SmallerChild(s, left, offset + size);
-
-                // If value is already <= smallest child, min-heap property is satisfied
-                if (s.IsValueLessOrEqual(value, smallest)) break;
-
-                // Move smaller child up to fill the hole
-                s.Write(hole, s.Read(smallest));
-                hole = smallest;
-            }
-        }
-
-        s.Write(hole, value);
-    }
-
-    /// <summary>
-    /// Returns the index of the smaller child of a node whose left child is <paramref name="left"/>.
-    /// The right child exists only when it lies below <paramref name="end"/>.
-    /// </summary>
-    /// <remarks>
-    /// Only the bounds check branches. The comparison result is added to the index, as in Rust's heapsort,
-    /// because a branch on it is mispredicted about half the time on random input.
-    /// Floating-point types keep the branch for the reason given in <see cref="HeapSort"/>'s LargerChild.
-    /// </remarks>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int SmallerChild<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int left, int end)
-        where TComparer : IComparer<T>
-        where TContext : ISortContext
-    {
-        if (left + 1 >= end) return left;
-        if (typeof(T) == typeof(float) || typeof(T) == typeof(double) || typeof(T) == typeof(Half))
-        {
-            if (s.IsLessAt(left + 1, left)) left++;
-            return left;
-        }
-        return left + (s.IsLessAt(left + 1, left) ? 1 : 0);
     }
 
     /// <summary>

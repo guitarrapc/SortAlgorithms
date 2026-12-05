@@ -321,6 +321,12 @@ public class SmallBenchmark
     }
 
     [Benchmark]
+    public void HeapSortBranchless()
+    {
+        SortAlgorithm.Algorithms.HeapSortBranchless.Sort(_buffers.Next().AsSpan());
+    }
+
+    [Benchmark]
     public void MinHeapSort()
     {
         SortAlgorithm.Algorithms.MinHeapSort.Sort(_buffers.Next().AsSpan());

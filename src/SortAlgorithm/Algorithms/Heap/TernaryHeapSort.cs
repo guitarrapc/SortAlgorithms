@@ -47,7 +47,7 @@ namespace SortAlgorithm.Algorithms;
 /// <para><strong>Implementation Notes:</strong></para>
 /// <list type="bullet">
 /// <item><description>Uses hole-based sift-down, so no phase performs a swap</description></item>
-/// <item><description>A node already in heap order is left in place during the build, as in <see cref="HeapSort"/></description></item>
+/// <item><description>A node already in heap order is left in place during the build, as in <see cref="HeapSortBranchless"/></description></item>
 /// <item><description>The build sifts top-down like <see cref="HeapSort"/>. Descending to a leaf first and climbing back up
 /// (<see cref="BottomupHeapSort"/>'s step) saves comparisons in a ternary build, but it would no longer be the plain d-ary heapsort</description></item>
 /// <item><description>Uses iterative heapify (loop) instead of recursive for better performance and stack safety</description></item>
@@ -250,7 +250,7 @@ public static class TernaryHeapSort
     /// The second and third children exist only when they lie below <paramref name="end"/>.
     /// </summary>
     /// <remarks>
-    /// The selection branches on each comparison. Moving the index by arithmetic instead, as <see cref="HeapSort"/> does,
+    /// The selection branches on each comparison. Moving the index by arithmetic instead, as <see cref="HeapSortBranchless"/> does,
     /// measured slower here: the second comparison needs the first one's winner, so the arithmetic lengthens the chain of dependent loads.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

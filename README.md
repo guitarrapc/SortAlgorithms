@@ -125,6 +125,7 @@ Measured 2026-12-02 09:08 UTC on AMD EPYC 9V74 3.69GHz in [workflow run](https:/
 - [Binomial Heap Sort](./src/SortAlgorithm/Algorithms/Heap/BinomialHeapSort.cs)
 - [Bottom-Up Heap Sort](./src/SortAlgorithm/Algorithms/Heap/BottomupHeapSort.cs)
 - [Heap Sort](./src/SortAlgorithm/Algorithms/Heap/HeapSort.cs)
+- [Heap Sort Branchless](./src/SortAlgorithm/Algorithms/Heap/HeapSortBranchless.cs)
 - [Min-Heap Sort](./src/SortAlgorithm/Algorithms/Heap/MinHeapSort.cs)
 - [Pairing Heap Sort](./src/SortAlgorithm/Algorithms/Heap/PairingHeapSort.cs)
 - [Poplar Heap Sort](./src/SortAlgorithm/Algorithms/Heap/PoplarHeapSort.cs)

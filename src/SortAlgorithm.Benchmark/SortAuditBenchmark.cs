@@ -518,14 +518,14 @@ public class SortAuditBenchmark : SortAuditBase
         return values[values.Length / 2];
     }
 
-    [GlobalSetup(Target = nameof(HeapSortNonOptimized))]
-    public void SetupHeapSortNonOptimized() => Setup(nameof(HeapSortNonOptimized));
+    [GlobalSetup(Target = nameof(HeapSortBranchless))]
+    public void SetupHeapSortBranchless() => Setup(nameof(HeapSortBranchless));
 
     [Benchmark]
-    public int HeapSortNonOptimized()
+    public int HeapSortBranchless()
     {
         var values = buffers.Next();
-        SortAlgorithm.Algorithms.HeapSortNonOptimized.Sort(values.AsSpan(), NullContext.Default);
+        SortAlgorithm.Algorithms.HeapSortBranchless.Sort(values.AsSpan(), NullContext.Default);
         return values[values.Length / 2];
     }
 

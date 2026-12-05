@@ -75,7 +75,7 @@ A phase announcement replaces the previous phase at the same level. There is no 
 
 A core that announces detail phases never delegates further. A delegated core that announces scope phases replaces the handoff phase in the scope slot, and its own delegation goes to the detail slot. `StdSort` under `SkaSort` is an example. Two slots therefore describe every sequence that this library emits. An algorithm whose own phases are all detail phases can also run at the top level, without a scope phase.
 
-A hybrid that gives a subrange to another algorithm announces the handoff, with the delegated range, before the delegated core runs. The phase names the real target. For example, `IpnsortSmallSort` exists because the small sort of ipnsort is not an insertion sort, so `HybridToInsertionSort` would be the wrong name.
+A hybrid that gives a subrange to another algorithm announces the handoff, with the delegated range, before the delegated core runs. The phase names the real target. For example, `IpnsortSmallSort` exists because the small sort of ipnsort is not an insertion sort, so `HybridToInsertionSort` would be the wrong name. The same rule holds for the phases of one algorithm: `HeapBuild` and `HeapExtract` name the phases of a max-heap, so `MinHeapSort` announces `MinHeapBuild` and `MinHeapExtract` (until 2026-12-05 it announced the max-heap phases, and a consumer that labels a phase by its kind showed "max-heap" for a min-heap).
 
 ## Context Implementations
 

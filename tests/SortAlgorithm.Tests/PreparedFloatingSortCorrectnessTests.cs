@@ -21,7 +21,7 @@ public class PreparedFloatingSortCorrectnessTests
     [Arguments("QuickSort")]
     [Arguments("SampleSort")]
     [Arguments("BinaryInsertionSort")]
-    [Arguments("HeapSort")]
+    [Arguments("HeapSortBranchless")]
     [Arguments("MinHeapSort")]
     [Arguments("BottomupHeapSort")]
     [Arguments("TernaryHeapSort")]
@@ -119,9 +119,9 @@ public class PreparedFloatingSortCorrectnessTests
                 if (kind == 0) BinaryInsertionSort.Sort(span, first, last, context);
                 else BinaryInsertionSort.Sort(span, first, last, comparer, context);
                 break;
-            case "HeapSort":
-                if (kind == 0) HeapSort.Sort(span, first, last, context);
-                else HeapSort.Sort(span, first, last, comparer, context);
+            case "HeapSortBranchless":
+                if (kind == 0) HeapSortBranchless.Sort(span, first, last, context);
+                else HeapSortBranchless.Sort(span, first, last, comparer, context);
                 break;
             case "MinHeapSort":
                 if (kind == 0) MinHeapSort.Sort(span, first, last, context);

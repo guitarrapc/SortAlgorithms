@@ -73,7 +73,7 @@ namespace SortAlgorithm.Algorithms;
 /// <item><description>The maximum moves to the end and the former last element is sifted from the root hole, as in libstdc++'s <c>__pop_heap</c>, so no swap is needed</description></item>
 /// <item><description>The descent moves each larger child up as it goes, as libstdc++'s <c>__adjust_heap</c> and libc++'s <c>__floyd_sift_down</c> do.
 /// Wegener's formulation finds the leaf first and shifts the path once at the end; both take the same comparisons.</description></item>
-/// <item><description>The larger child is selected by adding the comparison result to the index rather than branching on it, as in <see cref="HeapSort"/>
+/// <item><description>The larger child is selected by adding the comparison result to the index rather than branching on it, as in <see cref="HeapSortBranchless"/>
 /// (float, double and Half keep the branch). The descent then has no data-dependent branch at all, because it never compares the sifted element.</description></item>
 /// <item><description>Builds max-heap for ascending sort (min-heap would produce descending order)</description></item>
 /// <item><description>All operations are iterative (no recursion) for better performance and stack safety</description></item>
@@ -268,7 +268,7 @@ public static class BottomupHeapSort
     /// <remarks>
     /// Only the bounds check branches. The comparison result is added to the index, as in Rust's heapsort,
     /// because a branch on it is mispredicted about half the time on random input.
-    /// Floating-point types keep the branch for the reason given in <see cref="HeapSort"/>'s LargerChild.
+    /// Floating-point types keep the branch for the reason given in <see cref="HeapSortBranchless"/>'s LargerChild.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int LargerChild<T, TComparer, TContext>(in SortSpan<T, TComparer, TContext> s, int left, int end)

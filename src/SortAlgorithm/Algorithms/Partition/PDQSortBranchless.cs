@@ -284,7 +284,7 @@ public static class PDQSortBranchless
                 if (--badAllowed == 0)
                 {
                     s.Context.OnPhase(SortPhase.HybridToHeapSort, begin, end - 1);
-                    HeapSort.SortFallbackCore(s, begin, end);
+                    HeapSortBranchless.SortFallbackCore(s, begin, end);
                     return;
                 }
 

@@ -46,7 +46,7 @@ namespace SortAlgorithm.Algorithms;
 /// <para><strong>Implementation notes:</strong></para>
 /// <list type="bullet">
 /// <item><description>size_threshold is 16, the value of the HP STL's <c>__stl_threshold</c> that the paper's code uses.</description></item>
-/// <item><description>The heapsort fallback is <see cref="HeapSort"/>'s top-down heapsort; the paper only requires an O(n log n) stopper.</description></item>
+/// <item><description>The heapsort fallback is <see cref="HeapSortBranchless"/>'s top-down heapsort; the paper only requires an O(n log n) stopper.</description></item>
 /// <item><description>A natural-order floating-point range first moves its NaNs to the front, without comparisons, as the other
 /// partition sorts here do; the depth limit is taken from the length that remains.</description></item>
 /// </list>
@@ -175,7 +175,7 @@ public static class IntroSort
             if (depthLimit == 0)
             {
                 s.Context.OnPhase(SortPhase.HybridToHeapSort, f, b - 1);
-                HeapSort.SortFallbackCore(s, f, b);
+                HeapSortBranchless.SortFallbackCore(s, f, b);
                 return;
             }
 

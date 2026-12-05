@@ -61,7 +61,7 @@ public static class SortAuditAlgorithms
         ("GnomeSort", static values => GnomeSort.Sort(values, NullContext.Default)),
         ("GnomeSortNonOptimized", static values => GnomeSortNonOptimized.Sort(values, NullContext.Default)),
         ("HeapSort", static values => HeapSort.Sort(values, NullContext.Default)),
-        ("HeapSortNonOptimized", static values => HeapSortNonOptimized.Sort(values, NullContext.Default)),
+        ("HeapSortBranchless", static values => HeapSortBranchless.Sort(values, NullContext.Default)),
         ("InsertionSort", static values => InsertionSort.Sort(values, NullContext.Default)),
         ("InsertionSortNonOptimized", static values => InsertionSortNonOptimized.Sort(values, NullContext.Default)),
         ("IntroSort", static values => IntroSort.Sort(values, NullContext.Default)),

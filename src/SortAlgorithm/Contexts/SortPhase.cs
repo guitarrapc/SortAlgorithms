@@ -1010,4 +1010,18 @@ public enum SortPhase
     /// param1=start (inclusive), param2=end-1 (inclusive), param3=length of the sequences being merged
     /// </summary>
     SimdMergeSortMerge,
+
+    /// <summary>
+    /// Min-heap sort build phase: constructing the min-heap from the input array.
+    /// The counterpart of <see cref="HeapBuild"/>, which names the construction of a max-heap.
+    /// param1=first (start index), param2=last-1 (end index)
+    /// </summary>
+    MinHeapBuild,
+
+    /// <summary>
+    /// Min-heap sort extract phase: extracting the min element to the end of the heap and shrinking the heap.
+    /// The counterpart of <see cref="HeapExtract"/>, which names the extraction of the max element.
+    /// param1=current extraction step (1-based), param2=total extractions (n-1)
+    /// </summary>
+    MinHeapExtract,
 }

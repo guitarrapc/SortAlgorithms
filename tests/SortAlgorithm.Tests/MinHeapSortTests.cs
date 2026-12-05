@@ -94,22 +94,23 @@ public class MinHeapSortTests : SortTestsBase
         // Extract phase: (n-1) extractions, each requiring O(log n) heapify
         // Reverse phase: n/2 swaps
         //
-        // SwapCount: n/2 from reversal (extraction uses Read+Heapify+Write pattern with 0 swaps)
+        // SwapCount: one per level of every sift-down, one per extraction, and n/2 from the reversal
 
         var logN = Math.Log(n + 1, 2);
         var minCompares = (ulong)(n * logN * 0.5);
         var maxCompares = (ulong)(n * logN * 2.5 + n);
 
-        var minWrites = (ulong)(n * logN * 0.4);
-        var maxWrites = (ulong)(n * logN * 2.5 + n);
+        // The heap phases swap as HeapSort does; the reversal adds n/2 (floor)
+        var minSwaps = (ulong)(n * logN * 0.4) + (ulong)(n / 2);
+        var maxSwaps = (ulong)(n * logN * 1.5) + (ulong)(n / 2);
 
         // Each comparison reads 2 elements
         var minIndexReads = minCompares * 2;
 
         await Assert.That(stats.CompareCount).IsBetween(minCompares, maxCompares);
-        // Reversal swaps = n/2 (floor)
-        await Assert.That(stats.SwapCount).IsEqualTo((ulong)(n / 2));
-        await Assert.That(stats.IndexWriteCount).IsBetween(minWrites, maxWrites);
+        await Assert.That(stats.SwapCount).IsBetween(minSwaps, maxSwaps);
+        // Every write is one half of a swap
+        await Assert.That(stats.IndexWriteCount).IsEqualTo(stats.SwapCount * 2);
         await Assert.That(stats.IndexReadCount >= minIndexReads).IsTrue().Because($"IndexReadCount ({stats.IndexReadCount}) should be >= {minIndexReads}");
     }
 
@@ -128,16 +129,17 @@ public class MinHeapSortTests : SortTestsBase
         var minCompares = (ulong)(n * logN * 0.5);
         var maxCompares = (ulong)(n * logN * 2.5 + n);
 
-        var minWrites = (ulong)(n * logN * 0.4);
-        var maxWrites = (ulong)(n * logN * 2.5 + n);
+        // The heap phases swap as HeapSort does; the reversal adds n/2 (floor)
+        var minSwaps = (ulong)(n * logN * 0.4) + (ulong)(n / 2);
+        var maxSwaps = (ulong)(n * logN * 1.5) + (ulong)(n / 2);
 
         // Each comparison reads 2 elements
         var minIndexReads = minCompares * 2;
 
         await Assert.That(stats.CompareCount).IsBetween(minCompares, maxCompares);
-        // Reversal swaps = n/2 (floor)
-        await Assert.That(stats.SwapCount).IsEqualTo((ulong)(n / 2));
-        await Assert.That(stats.IndexWriteCount).IsBetween(minWrites, maxWrites);
+        await Assert.That(stats.SwapCount).IsBetween(minSwaps, maxSwaps);
+        // Every write is one half of a swap
+        await Assert.That(stats.IndexWriteCount).IsEqualTo(stats.SwapCount * 2);
         await Assert.That(stats.IndexReadCount >= minIndexReads).IsTrue().Because($"IndexReadCount ({stats.IndexReadCount}) should be >= {minIndexReads}");
     }
 
@@ -160,16 +162,17 @@ public class MinHeapSortTests : SortTestsBase
         var minCompares = (ulong)(n * logN * 0.5);
         var maxCompares = (ulong)(n * logN * 2.5 + n);
 
-        var minWrites = (ulong)(n * logN * 0.4);
-        var maxWrites = (ulong)(n * logN * 2.5 + n);
+        // The heap phases swap as HeapSort does; the reversal adds n/2 (floor)
+        var minSwaps = (ulong)(n * logN * 0.4) + (ulong)(n / 2);
+        var maxSwaps = (ulong)(n * logN * 1.5) + (ulong)(n / 2);
 
         // Each comparison reads 2 elements
         var minIndexReads = minCompares * 2;
 
         await Assert.That(stats.CompareCount).IsBetween(minCompares, maxCompares);
-        // Reversal swaps = n/2 (floor)
-        await Assert.That(stats.SwapCount).IsEqualTo((ulong)(n / 2));
-        await Assert.That(stats.IndexWriteCount).IsBetween(minWrites, maxWrites);
+        await Assert.That(stats.SwapCount).IsBetween(minSwaps, maxSwaps);
+        // Every write is one half of a swap
+        await Assert.That(stats.IndexWriteCount).IsEqualTo(stats.SwapCount * 2);
         await Assert.That(stats.IndexReadCount >= minIndexReads).IsTrue().Because($"IndexReadCount ({stats.IndexReadCount}) should be >= {minIndexReads}");
     }
 
@@ -187,9 +190,9 @@ public class MinHeapSortTests : SortTestsBase
         // With equal keys every top-down sift stops at its first level, so the heap phases are linear.
         // Build: two comparisons per internal node, one fewer when the last node has only a left child: n - 1.
         // Extraction: two per heap of three or more elements and one for the heap of two: 2n - 5.
-        // Writes: two per extraction (the sifted element back to the root, the minimum to the end) plus the reversal's swaps.
+        // Swaps: one per extraction (the root with the last element; no sift swaps) plus the reversal's n/2.
         await Assert.That(stats.CompareCount).IsEqualTo((ulong)(3 * n - 6));
-        await Assert.That(stats.SwapCount).IsEqualTo((ulong)(n / 2));
+        await Assert.That(stats.SwapCount).IsEqualTo((ulong)(n - 1 + n / 2));
         await Assert.That(stats.IndexWriteCount).IsEqualTo((ulong)(2 * (n - 1) + 2 * (n / 2)));
     }
 
@@ -211,7 +214,7 @@ public class MinHeapSortTests : SortTestsBase
         MinHeapSort.Sort(array.AsSpan(), new VisualizationContext(
             onSwap: (_, _, _) => { if (inBuild) writes += 2; },
             onIndexWrite: (_, _, _) => { if (inBuild) writes++; },
-            onPhase: (phase, _, _, _) => inBuild = phase == SortPhase.HeapBuild));
+            onPhase: (phase, _, _, _) => inBuild = phase == SortPhase.MinHeapBuild));
         return writes;
     }
 }
