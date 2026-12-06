@@ -90,12 +90,16 @@ else if (!audit)
 {
     // CI: 8 iterations x 64 batched invocations gives far better precision than the old
     // IterationSetup/InvocationCount=1 mode while keeping ~1,400 cases within CI limits.
-    config.AddJob(Job.Default
+    var ci = Job.Default
         .WithWarmupCount(2)
         .WithIterationCount(8)
         .WithInvocationCount(SortBuffers.InvocationsPerIteration)
         .WithUnrollFactor(1)
-        .WithEnvironmentVariable("DOTNET_TieredCompilation", "0"))
+        .WithEnvironmentVariable("DOTNET_TieredCompilation", "0");
+    // Experiment, not for main: every case runs twice, with and without the forced GC of the engine.
+    // The engine runs [IterationSetup], then GC.Collect and GC.WaitForPendingFinalizers, then the timed invocations.
+    // The wait blocks the thread between the restore of the buffers and the timed code.
+    config.AddJob(ci.WithGcForce(true).WithId("GcForced"), ci.WithGcForce(false).WithId("GcNotForced"))
         .WithSummaryStyle(SummaryStyle.Default.WithTimeUnit(Perfolizer.Horology.TimeUnit.Nanosecond));
 }
 
