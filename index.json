@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated": "2026-12-05T09:03:13Z",
-  "latest": "20261205T0903Z-0da5330",
+  "generated": "2026-12-06T23:41:52Z",
+  "latest": "20261206T2341Z-6b79de3",
   "runs": [
     {
       "id": "20260713T0651Z-readme",
@@ -254,6 +254,17 @@
       "cpu": "AMD EPYC 9V74 3.19GHz",
       "isa": "x86-64-v4",
       "file": "runs/20261205T0903Z-0da5330.json",
+      "cases": 5484
+    },
+    {
+      "id": "20261206T2341Z-6b79de3",
+      "source": "ci",
+      "timestamp": "2026-12-06T23:41:50Z",
+      "commit": "6b79de3fd8f317ee251be2e37fa90a5b95ad62d7",
+      "runUrl": "https://github.com/guitarrapc/SortAlgorithms/actions/runs/47710124776",
+      "cpu": "AMD EPYC 9V74 3.69GHz",
+      "isa": "x86-64-v4",
+      "file": "runs/20261206T2341Z-6b79de3.json",
       "cases": 5484
     }
   ]
