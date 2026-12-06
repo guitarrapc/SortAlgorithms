@@ -96,12 +96,13 @@ else if (!audit)
         .WithInvocationCount(SortBuffers.InvocationsPerIteration)
         .WithUnrollFactor(1)
         .WithEnvironmentVariable("DOTNET_TieredCompilation", "0");
-    // Experiment, not for main: every case runs three times. Warmup2 is the job of main.
-    // Warmup12 has 10 more warmup iterations. Settle30 waits 30 ms in [GlobalSetup] (SortBuffers<T>) before the first iteration.
+    // Experiment, not for main: every case runs three times. Free is the job of main.
+    // Pinned1 keeps the benchmark process on logical CPU 3. Pinned2 keeps it on logical CPUs 2 and 3 (one core of the 2-core runner).
+    // The engine yields before each stage and signals the host before the measured stage, and the first iterations of a stage are the slow ones.
     config.AddJob(
-            ci.WithId("Warmup2"),
-            ci.WithWarmupCount(12).WithId("Warmup12"),
-            ci.WithEnvironmentVariable(SortBuffers.SettleVariable, "30").WithId("Settle30"))
+            ci.WithId("Free"),
+            ci.WithAffinity((IntPtr)0b1000).WithId("Pinned1"),
+            ci.WithAffinity((IntPtr)0b1100).WithId("Pinned2"))
         .WithSummaryStyle(SummaryStyle.Default.WithTimeUnit(Perfolizer.Horology.TimeUnit.Nanosecond));
 }
 
