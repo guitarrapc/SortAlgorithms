@@ -96,10 +96,12 @@ else if (!audit)
         .WithInvocationCount(SortBuffers.InvocationsPerIteration)
         .WithUnrollFactor(1)
         .WithEnvironmentVariable("DOTNET_TieredCompilation", "0");
-    // Experiment, not for main: every case runs twice, with and without the forced GC of the engine.
-    // The engine runs [IterationSetup], then GC.Collect and GC.WaitForPendingFinalizers, then the timed invocations.
-    // The wait blocks the thread between the restore of the buffers and the timed code.
-    config.AddJob(ci.WithGcForce(true).WithId("GcForced"), ci.WithGcForce(false).WithId("GcNotForced"))
+    // Experiment, not for main: every case runs three times. Warmup2 is the job of main.
+    // Warmup12 has 10 more warmup iterations. Settle30 waits 30 ms in [GlobalSetup] (SortBuffers<T>) before the first iteration.
+    config.AddJob(
+            ci.WithId("Warmup2"),
+            ci.WithWarmupCount(12).WithId("Warmup12"),
+            ci.WithEnvironmentVariable(SortBuffers.SettleVariable, "30").WithId("Settle30"))
         .WithSummaryStyle(SummaryStyle.Default.WithTimeUnit(Perfolizer.Horology.TimeUnit.Nanosecond));
 }
 
