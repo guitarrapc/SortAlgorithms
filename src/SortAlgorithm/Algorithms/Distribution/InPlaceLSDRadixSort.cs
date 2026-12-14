@@ -307,14 +307,20 @@ public static class InPlaceLSDRadixSort
 
         // end[k] is the index of the last element of the bucket for digit k + 1.
         Span<int> bucketEnds = stackalloc int[RadixBase - 1];
+        // The ends an observer was last told of (BucketEnd roles), so each change reports only what moved.
+        Span<int> reportedEnds = stackalloc int[RadixBase - 1];
+        var reported = false;
 
         for (var d = 0; d < digitCount; d++)
         {
             s.Context.OnPhase(SortPhase.RadixPass, d, digitCount);
             if ((mixedDigits & (1 << d)) == 0) continue;
 
-            DistributePass(s, radixKey, minKey, pow10[d], bucketEnds);
+            DistributePass(s, radixKey, minKey, pow10[d], bucketEnds, reportedEnds, ref reported);
         }
+
+        if (typeof(TContext) != typeof(NullContext) && reported)
+            ClearBucketEnds(s.Context, reportedEnds);
     }
 
     /// <summary>
@@ -322,13 +328,15 @@ public static class InPlaceLSDRadixSort
     /// bucket 0 grows from the front, buckets 1 to 9 sit at the back in order, and an element whose digit is not 0
     /// is carried to the end of its bucket while the block it passes shifts one position toward the front.
     /// </summary>
-    private static void DistributePass<T, TRadixKey, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, TRadixKey radixKey, ulong minKey, ulong divisor, Span<int> bucketEnds)
+    private static void DistributePass<T, TRadixKey, TComparer, TContext>(SortSpan<T, TComparer, TContext> s, TRadixKey radixKey, ulong minKey, ulong divisor, Span<int> bucketEnds, Span<int> reportedEnds, ref bool reported)
         where TRadixKey : struct, IRadixKeySelector<T>
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
         var length = s.Length;
         bucketEnds.Fill(length - 1);
+        if (typeof(TContext) != typeof(NullContext))
+            ReportBucketEnds(s.Context, bucketEnds, reportedEnds, ref reported);
 
         var pos = 0;
         for (var step = 0; step < length; step++)
@@ -353,6 +361,50 @@ public static class InPlaceLSDRadixSort
             // Buckets 1 .. digit-1 lie inside the shifted block and moved one position toward the front.
             for (var k = 0; k < digit - 1; k++)
                 bucketEnds[k]--;
+
+            if (typeof(TContext) != typeof(NullContext) && digit > 1)
+                ReportBucketEnds(s.Context, bucketEnds, reportedEnds, ref reported);
+        }
+    }
+
+    /// <summary>
+    /// Tells the observer where the bucket ends now are, as <see cref="RoleType.BucketEnd"/> roles: an end that left
+    /// its position is cleared there unless another end still sits on it, and a position newly holding an end is
+    /// marked once, however many ends share it. These are the positions ArrayV highlights during this sort; its
+    /// sound plays the values under them.
+    /// </summary>
+    private static void ReportBucketEnds<TContext>(TContext context, ReadOnlySpan<int> ends, Span<int> reportedEnds, ref bool reported)
+        where TContext : ISortContext
+    {
+        if (reported)
+        {
+            for (var i = 0; i < reportedEnds.Length; i++)
+            {
+                var old = reportedEnds[i];
+                if (!ends.Contains(old) && !reportedEnds[..i].Contains(old))
+                    context.OnRole(old, BUFFER_MAIN, RoleType.None);
+            }
+        }
+
+        for (var i = 0; i < ends.Length; i++)
+        {
+            var end = ends[i];
+            if ((!reported || !reportedEnds.Contains(end)) && !ends[..i].Contains(end))
+                context.OnRole(end, BUFFER_MAIN, RoleType.BucketEnd);
+        }
+
+        ends.CopyTo(reportedEnds);
+        reported = true;
+    }
+
+    /// <summary>Clears every reported bucket end once the sort is done.</summary>
+    private static void ClearBucketEnds<TContext>(TContext context, ReadOnlySpan<int> reportedEnds)
+        where TContext : ISortContext
+    {
+        for (var i = 0; i < reportedEnds.Length; i++)
+        {
+            if (!reportedEnds[..i].Contains(reportedEnds[i]))
+                context.OnRole(reportedEnds[i], BUFFER_MAIN, RoleType.None);
         }
     }
 

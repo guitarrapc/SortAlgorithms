@@ -35,4 +35,10 @@ public enum RoleType
 
     /// <summary>Ford-Johnson の奇数余り要素（ペアを持たない 1 要素）</summary>
     FjStraggler,
+
+    /// <summary>
+    /// バケツを配列の中に持つ分配ソートで、あるバケツの末尾の位置（In-Place LSD Radix Sort の境界）。
+    /// 境界が重なる位置には 1 つだけ付き、境界が動けば外して付け直す。
+    /// </summary>
+    BucketEnd,
 }

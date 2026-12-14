@@ -491,6 +491,94 @@ public class InPlaceLSDRadixSortTests : IntegerSortTestsBase
     }
 
     [Test]
+    [Arguments(1, 0)]            // too short to sort: nothing is marked
+    [Arguments(30, 1)]           // random, one pass
+    [Arguments(200, 7)]          // random, three passes, ends that meet and part
+    [Arguments(200, 0)]          // reversed: the widest shifts
+    public async Task BucketEndRolesFollowTheReferenceMarkersTest(int n, int seed)
+    {
+        // ArrayV highlights the nine bucket ends during this sort (Highlights.markArray(j + 1, vregs[j])). The sort
+        // reports them as BucketEnd roles, one per occupied position. Seen at every read and phase, the marked
+        // positions must step through the same sets as the reference's ends, and none may remain at the end.
+        var values = seed == 0
+            ? Enumerable.Range(0, n).Reverse().ToArray()
+            : TestHelpers.ShuffledRangeScaled(n, seed, 1);
+        var expected = ReferenceEndSets(values);
+
+        var marked = new SortedSet<int>();
+        var seen = new List<int[]> { Array.Empty<int>() };
+        void Snapshot()
+        {
+            if (!seen[^1].SequenceEqual(marked)) seen.Add(marked.ToArray());
+        }
+        var roles = new List<RoleType>();
+
+        InPlaceLSDRadixSort.Sort(values.AsSpan(), new VisualizationContext(
+            onIndexRead: (_, _) => Snapshot(),
+            onPhase: (_, _, _, _) => Snapshot(),
+            onRole: (index, buffer, role) =>
+            {
+                roles.Add(role);
+                if (role == RoleType.None) marked.Remove(index);
+                else marked.Add(index);
+            }));
+        Snapshot();
+
+        await Assert.That(values).IsEquivalentTo(values.OrderBy(x => x), CollectionOrdering.Matching);
+        await Assert.That(roles.Distinct().Except([RoleType.None, RoleType.BucketEnd])).IsEmpty();
+        await Assert.That(seen.Select(set => string.Join(",", set)).ToArray())
+            .IsEquivalentTo(expected.Select(set => string.Join(",", set)).ToArray(), CollectionOrdering.Matching);
+    }
+
+    /// <summary>
+    /// The distinct positions of the reference's nine bucket ends, at the start of every executed pass and after every
+    /// step, with repeats in a row dropped: empty before the first pass and after the last.
+    /// </summary>
+    private static List<int[]> ReferenceEndSets(int[] input)
+    {
+        var sets = new List<int[]> { Array.Empty<int>() };
+        void Add(IEnumerable<int> ends)
+        {
+            var set = ends.Distinct().Order().ToArray();
+            if (!sets[^1].SequenceEqual(set)) sets.Add(set);
+        }
+
+        var a = input.ToArray();
+        var n = a.Length;
+        if (n > 1)
+        {
+            var min = a.Min(v => (long)v);
+            var range = a.Max(v => (long)v) - min;
+            for (var divisor = 1L; range > 0 && divisor <= range; divisor *= 10)
+            {
+                var d = divisor;
+                if (a.Select(v => (v - min) / d % 10).Distinct().Count() <= 1) continue;
+
+                var ends = Enumerable.Repeat(n - 1, 9).ToArray();
+                Add(ends);
+                var pos = 0;
+                for (var step = 0; step < n; step++)
+                {
+                    var digit = (int)((a[pos] - min) / d % 10);
+                    if (digit == 0)
+                    {
+                        pos++;
+                        continue;
+                    }
+
+                    var to = ends[digit - 1];
+                    for (var i = pos; i < to; i++) (a[i], a[i + 1]) = (a[i + 1], a[i]);
+                    for (var j = digit - 1; j > 0; j--) ends[j - 1]--;
+                    Add(ends);
+                }
+            }
+        }
+
+        Add([]);
+        return sets;
+    }
+
+    [Test]
     [Arguments(100, 1)]          // [-50, 50): straddles zero, range 99 -> 2 passes, not the 10 the key width would give
     [Arguments(100, 1_000)]      // range 99,000 -> 5 passes, the lowest three of them skipped but still announced
     public async Task PassCountFollowsKeyRangeTest(int n, int stride)
