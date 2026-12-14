@@ -162,6 +162,7 @@ Measured 2026-12-12 13:51 UTC on AMD EPYC 9V74 3.67GHz in [workflow run](https:/
 - [Bucket Sort](./src/SortAlgorithm/Algorithms/Distribution/BucketSort.cs)
 - [Counting Sort](./src/SortAlgorithm/Algorithms/Distribution/CountingSort.cs)
 - [Flash Sort](./src/SortAlgorithm/Algorithms/Distribution/FlashSort.cs)
+- [In-Place LSD Radix Sort (Base 10)](./src/SortAlgorithm/Algorithms/Distribution/InPlaceLSDRadixSort.cs)
 - [Pigeonhole Sort](./src/SortAlgorithm/Algorithms/Distribution/PigeonholeSort.cs)
 - [Radix LSD Sort (Base 10)](./src/SortAlgorithm/Algorithms/Distribution/RadixLSD10Sort.cs)
 - [Radix LSD Sort (Base 256)](./src/SortAlgorithm/Algorithms/Distribution/RadixLSD256Sort.cs)

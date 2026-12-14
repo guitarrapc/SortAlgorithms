@@ -28,7 +28,11 @@ public class RadixPassNotificationTests
     /// 現状は全実装が走査を持つ（桁数をキー幅ではなく max − min の幅から決めるため）が、
     /// 走査を持たない実装が加わったときに通知の有無を取り違えないよう区別を残している。
     /// </param>
-    public sealed record RadixSortCase(string Name, Action<int[], VisualizationContext> Sort, bool HasRangeScan)
+    /// <param name="Quadratic">
+    /// 1 パスが Θ(n²) かかるか。50,000 要素を観測付きで並べると数分かかるので、桁の進行を見るテストは
+    /// LSD の全桁が出る 2,000 要素に縮める（LSD は要素数によらず全桁を 1 回ずつ通知する）。
+    /// </param>
+    public sealed record RadixSortCase(string Name, Action<int[], VisualizationContext> Sort, bool HasRangeScan, bool Quadratic = false)
     {
         public override string ToString() => Name;
     }
@@ -45,6 +49,7 @@ public class RadixPassNotificationTests
         yield return () => new RadixSortCase("RadixLSD10Sort", static (a, c) => RadixLSD10Sort.Sort(a.AsSpan(), c), HasRangeScan: true);
         yield return () => new RadixSortCase("RadixLSD256Sort", static (a, c) => RadixLSD256Sort.Sort(a.AsSpan(), c), HasRangeScan: true);
         yield return () => new RadixSortCase("RotateLSDRadixSort", static (a, c) => RotateLSDRadixSort.Sort(a.AsSpan(), c), HasRangeScan: true);
+        yield return () => new RadixSortCase("InPlaceLSDRadixSort", static (a, c) => InPlaceLSDRadixSort.Sort(a.AsSpan(), c), HasRangeScan: true, Quadratic: true);
         yield return () => new RadixSortCase("Radsort", static (a, c) => Radsort.Sort(a.AsSpan(), c), HasRangeScan: true);
     }
 
@@ -87,7 +92,7 @@ public class RadixPassNotificationTests
     {
         // 桁レベルが 2 段以上走るサイズ。最も粗く分割するのは AmericanFlagSort（256 バケット・
         // カットオフ 64）で、1 段目のバケットが 64 を超えるには n > 256*64 = 16384 が要る。
-        var array = MakeArray(50_000);
+        var array = MakeArray(testCase.Quadratic ? 2_000 : 50_000);
         var expected = array.ToArray();
         Array.Sort(expected);
 

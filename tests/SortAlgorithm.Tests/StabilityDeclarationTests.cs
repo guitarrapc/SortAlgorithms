@@ -38,7 +38,7 @@ public class StabilityDeclarationTests
     /// </remarks>
     private static readonly HashSet<string> NotObservableByItsSuite =
     [
-        "AmericanFlagSort", "BucketSortInteger", "CountingSortInteger", "FlashSort",
+        "AmericanFlagSort", "BucketSortInteger", "CountingSortInteger", "FlashSort", "InPlaceLSDRadixSort",
         "PigeonholeSortInteger", "RadixLSD10Sort", "RadixLSD256Sort", "RadixLSD4Sort",
         "RadixMSD10Sort", "RadixMSD4Sort", "Radsort", "RotateLSDRadixSort", "SkaSort", "SpreadSort",
         // Standalone suites: their inputs are constrained (power-of-two widths for the networks,

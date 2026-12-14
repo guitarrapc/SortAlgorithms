@@ -69,6 +69,7 @@ Dictionary<string, string> displayNames = new()
     ["DualPivotQuickSort"] = "Quick Sort (Dual Pivot)",
     ["FlatStableSort"] = "Flat Stable Sort",
     ["Glidesort"] = "Glidesort",
+    ["InPlaceLSDRadixSort"] = "In-Place LSD Radix Sort (Base 10)",
     ["IntroSortDotnet"] = "Intro Sort (Dotnet)",
     ["Ips4oSort"] = "In-place Super Scalar Samplesort (IS⁴o)",
     ["MinHeapSort"] = "Min-Heap Sort",

@@ -925,6 +925,17 @@ public class SortAuditBenchmark : SortAuditBase
         return values[values.Length / 2];
     }
 
+    [GlobalSetup(Target = nameof(InPlaceLSDRadixSort))]
+    public void SetupInPlaceLSDRadixSort() => Setup(nameof(InPlaceLSDRadixSort));
+
+    [Benchmark]
+    public int InPlaceLSDRadixSort()
+    {
+        var values = buffers.Next();
+        SortAlgorithm.Algorithms.InPlaceLSDRadixSort.Sort(values.AsSpan(), NullContext.Default);
+        return values[values.Length / 2];
+    }
+
     [GlobalSetup(Target = nameof(RotateLSDRadixSort))]
     public void SetupRotateLSDRadixSort() => Setup(nameof(RotateLSDRadixSort));
 

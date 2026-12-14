@@ -34,6 +34,7 @@ public class NegativeZeroTieTests
         yield return () => new DoubleSortCase("RadixMSD4Sort", a => RadixMSD4Sort.Sort(a.AsSpan()));
         yield return () => new DoubleSortCase("RadixMSD10Sort", a => RadixMSD10Sort.Sort(a.AsSpan()));
         yield return () => new DoubleSortCase("RotateLSDRadixSort", a => RotateLSDRadixSort.Sort(a.AsSpan()));
+        yield return () => new DoubleSortCase("InPlaceLSDRadixSort", a => InPlaceLSDRadixSort.Sort(a.AsSpan()));
         yield return () => new DoubleSortCase("Radsort", a => Radsort.Sort(a.AsSpan()));
     }
 

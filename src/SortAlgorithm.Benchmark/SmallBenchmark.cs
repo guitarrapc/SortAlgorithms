@@ -559,6 +559,12 @@ public class SmallBenchmark
     }
 
     [Benchmark]
+    public void InPlaceLSDRadixSort()
+    {
+        SortAlgorithm.Algorithms.InPlaceLSDRadixSort.Sort(_buffers.Next().AsSpan());
+    }
+
+    [Benchmark]
     public void RotateLSDRadixSort()
     {
         SortAlgorithm.Algorithms.RotateLSDRadixSort.Sort(_buffers.Next().AsSpan());
