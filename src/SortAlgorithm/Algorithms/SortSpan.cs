@@ -95,6 +95,45 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
             return false;
         }
     }
+
+    /// <summary>
+    /// The comparer's result for an unobserved comparison. In NetWasm 0.17 the IL of <c>int.CompareTo(int)</c> returns -1, 1, and 0 from
+    /// two branches, and NetWasm leaves it a call at many sites, where 0.16 inlined it. A call there also keeps the compared value in
+    /// memory. For the 32- and 64-bit integer types this computes the same -1, 0, or 1 that their <c>CompareTo</c> returns. The other
+    /// types keep the comparer: the 8- and 16-bit types return the difference, and the floating-point types order NaN.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    int CompareUnobserved(T a, T b)
+    {
+        if (IsNaturalPrimitive)
+        {
+            if (typeof(T) == typeof(int))
+            {
+                var x = Unsafe.BitCast<T, int>(a);
+                var y = Unsafe.BitCast<T, int>(b);
+                return (x > y ? 1 : 0) - (x < y ? 1 : 0);
+            }
+            if (typeof(T) == typeof(uint))
+            {
+                var x = Unsafe.BitCast<T, uint>(a);
+                var y = Unsafe.BitCast<T, uint>(b);
+                return (x > y ? 1 : 0) - (x < y ? 1 : 0);
+            }
+            if (typeof(T) == typeof(long))
+            {
+                var x = Unsafe.BitCast<T, long>(a);
+                var y = Unsafe.BitCast<T, long>(b);
+                return (x > y ? 1 : 0) - (x < y ? 1 : 0);
+            }
+            if (typeof(T) == typeof(ulong))
+            {
+                var x = Unsafe.BitCast<T, ulong>(a);
+                var y = Unsafe.BitCast<T, ulong>(b);
+                return (x > y ? 1 : 0) - (x < y ? 1 : 0);
+            }
+        }
+        return _comparer.Compare(a, b);
+    }
 #endif
 
     /// <summary>
@@ -375,7 +414,11 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
             return _comparer.Compare(_span[i], _span[j]);
 #else
             // Fast path: bounds-check-free access without tracking
+#if NETWASM
+            return CompareUnobserved(Unsafe.Add(ref _ref, (nint)(uint)i), Unsafe.Add(ref _ref, (nint)(uint)j));
+#else
             return _comparer.Compare(Unsafe.Add(ref _ref, (nint)(uint)i), Unsafe.Add(ref _ref, (nint)(uint)j));
+#endif
 #endif
         }
     }
@@ -405,7 +448,11 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
             return _comparer.Compare(_span[i], value);
 #else
             // Fast path: bounds-check-free access without tracking
+#if NETWASM
+            return CompareUnobserved(Unsafe.Add(ref _ref, (nint)(uint)i), value);
+#else
             return _comparer.Compare(Unsafe.Add(ref _ref, (nint)(uint)i), value);
+#endif
 #endif
         }
     }
@@ -422,7 +469,11 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
     {
         if (typeof(TContext) != typeof(NullContext)) return ReportCompareElement(i, value, out element);
         element = ReadUnobserved(i);
+#if NETWASM
+        return CompareUnobserved(element, value);
+#else
         return _comparer.Compare(element, value);
+#endif
     }
 
     /// <summary>
@@ -450,7 +501,11 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
             return _comparer.Compare(value, _span[i]);
 #else
             // Fast path: bounds-check-free access without tracking
+#if NETWASM
+            return CompareUnobserved(value, Unsafe.Add(ref _ref, (nint)(uint)i));
+#else
             return _comparer.Compare(value, Unsafe.Add(ref _ref, (nint)(uint)i));
+#endif
 #endif
         }
     }
@@ -475,7 +530,11 @@ internal readonly ref struct SortSpan<T, TComparer, TContext>
         else
         {
             // Fast path: direct comparison without tracking
+#if NETWASM
+            return CompareUnobserved(a, b);
+#else
             return _comparer.Compare(a, b);
+#endif
         }
     }
 
