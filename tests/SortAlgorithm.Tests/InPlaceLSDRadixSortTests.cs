@@ -98,8 +98,8 @@ public class InPlaceLSDRadixSortTests : IntegerSortTestsBase
         // Every sequence up to a small length over a small alphabet, with each element's position as satellite data.
         // Alphabet 10 is one digit, so each sequence takes a single pass and puts every digit at every position,
         // including the last element landing in its own slot (no move). Alphabet 100 adds a second pass, which only
-        // sorts correctly if the first one was stable. Both the block-move path (no context) and the element-by-element
-        // path (an observing context) are run.
+        // sorts correctly if the first one was stable. Both the unobserved instantiation (no context) and an observing
+        // one are run.
         var failures = new List<string>();
         CheckAllSequences(alphabet: 10, maxLength: 5, failures);
         CheckAllSequences(alphabet: 100, maxLength: 3, failures);
@@ -471,23 +471,43 @@ public class InPlaceLSDRadixSortTests : IntegerSortTestsBase
     [Test]
     public async Task EveryOperationIsAnInPlaceReadOrWriteTest()
     {
-        // In place means the main span is the only storage: every read and write names buffer 0. Under an observing
-        // context a shift is element by element, so no range copy is reported, and nothing is exchanged.
+        // In place means the main span is the only storage: every read, write and copy names buffer 0, and nothing is
+        // exchanged. A move is one range copy that shifts its block one position toward the front, followed by the
+        // write of the carried element into the freed slot at the block's end.
         var values = TestHelpers.ShuffledRangeScaled(200, 42, 37);
         var buffers = new HashSet<int>();
         var swaps = 0;
-        var rangeCopies = 0;
+        var copies = new List<(int Source, int Destination, int Length)>();
+        var badCopies = new List<string>();
+        var lastWrite = -1;
 
         InPlaceLSDRadixSort.Sort(values.AsSpan(), new VisualizationContext(
             onSwap: (_, _, _) => swaps++,
             onIndexRead: (_, buffer) => buffers.Add(buffer),
-            onIndexWrite: (_, buffer, _) => buffers.Add(buffer),
-            onRangeCopy: (_, _, _, _, _, _) => rangeCopies++));
+            onIndexWrite: (index, buffer, _) =>
+            {
+                buffers.Add(buffer);
+                if (copies.Count > 0 && lastWrite == -2)
+                {
+                    var copy = copies[^1];
+                    if (index != copy.Destination + copy.Length) badCopies.Add($"write {index} after {copy}");
+                }
+                lastWrite = index;
+            },
+            onRangeCopy: (source, destination, length, sourceBuffer, destinationBuffer, _) =>
+            {
+                buffers.Add(sourceBuffer);
+                buffers.Add(destinationBuffer);
+                copies.Add((source, destination, length));
+                if (source != destination + 1 || length <= 0) badCopies.Add($"{(source, destination, length)}");
+                lastWrite = -2;
+            }));
 
         await Assert.That(values).IsEquivalentTo(values.OrderBy(x => x), CollectionOrdering.Matching);
         await Assert.That(buffers).IsEquivalentTo([0]);
         await Assert.That(swaps).IsEqualTo(0);
-        await Assert.That(rangeCopies).IsEqualTo(0);
+        await Assert.That(copies).IsNotEmpty();
+        await Assert.That(badCopies).IsEmpty();
     }
 
     [Test]

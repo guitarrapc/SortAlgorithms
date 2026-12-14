@@ -73,9 +73,9 @@ namespace SortAlgorithm.Algorithms;
 /// <list type="bullet">
 /// <item><description><strong>Shift instead of adjacent swaps:</strong> The reference carries the element to its bucket with a run of
 /// adjacent swaps. Lifting it out, shifting the block by one and writing it into the freed slot leaves the array in the same state with
-/// one write per position crossed instead of a swap. Under <c>NullContext</c> the shift is a single overlapping block move (memmove);
-/// under an observing context it stays element by element, so a visualization still renders it one element at a time. Both perform the
-/// same element reads and writes.</description></item>
+/// one write per position crossed instead of a swap. The shift is a single overlapping block move (memmove), and an observing context
+/// sees it as one range copy, counted as one read and one write per shifted element. A visualization therefore draws a move as one
+/// step: reported element by element, a sort of 2,048 elements would take about 20 million operations.</description></item>
 /// <item><description><strong>Pass count:</strong> The reference derives the pass count from the largest value and does not normalize by
 /// the minimum; this one uses the decimal digit count of (max − min), as <see cref="RadixLSD10Sort"/> does, which also makes negative keys
 /// sort correctly.</description></item>
@@ -417,20 +417,10 @@ public static class InPlaceLSDRadixSort
         where TComparer : IComparer<T>
         where TContext : ISortContext
     {
-        // The typeof check is a JIT constant per instantiation, so exactly one arm survives.
-        if (typeof(TContext) == typeof(NullContext))
-        {
-            // No observer: one overlapping block move. SortSpan.CopyTo forwards to Span<T>.CopyTo, a memmove that
-            // handles the overlap, with the same element reads and writes as the loop below.
-            s.CopyTo(from + 1, s, from, to - from);
-        }
-        else
-        {
-            // An observing context: one read and one write per shifted element, so a visualization renders the
-            // shift element by element.
-            for (var j = from; j < to; j++)
-                s.Write(j, s.Read(j + 1));
-        }
+        // One overlapping block move, observed or not. SortSpan.CopyTo forwards to Span<T>.CopyTo, a memmove that
+        // handles the overlap, and reports one range copy, counted as one read and one write per shifted element.
+        // Reporting each element instead would cost about 2n operations per move, about 20 million for 2,048 elements.
+        s.CopyTo(from + 1, s, from, to - from);
     }
 
     /// <summary>
