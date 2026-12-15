@@ -130,6 +130,7 @@ public static class SortAuditAlgorithms
         ("TimSort", static values => TimSort.Sort(values, NullContext.Default)),
         ("TournamentSort", static values => TournamentSort.Sort(values, NullContext.Default)),
         ("TreapSort", static values => TreapSort.Sort(values, NullContext.Default)),
+        ("TTSort", static values => TTSort.Sort(values, NullContext.Default)),
         ("WeakHeapSort", static values => WeakHeapSort.Sort(values, NullContext.Default)),
     ];
 }

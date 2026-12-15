@@ -94,6 +94,7 @@ Dictionary<string, string> displayNames = new()
     ["StdStableSort"] = "std::stable_sort (LLVM)",
     ["SymMergeSort"] = "SymMerge Sort",
     ["TernaryHeapSort"] = "Ternary Heap Sort",
+    ["TTSort"] = "ttsort",
     ["WeakHeapSort"] = "Weak Heap Sort",
 };
 

@@ -1255,6 +1255,17 @@ public class SortAuditBenchmark : SortAuditBase
         return values[values.Length / 2];
     }
 
+    [GlobalSetup(Target = nameof(TTSort))]
+    public void SetupTTSort() => Setup(nameof(TTSort));
+
+    [Benchmark]
+    public int TTSort()
+    {
+        var values = buffers.Next();
+        SortAlgorithm.Algorithms.TTSort.Sort(values.AsSpan(), NullContext.Default);
+        return values[values.Length / 2];
+    }
+
     [GlobalSetup(Target = nameof(WeakHeapSort))]
     public void SetupWeakHeapSort() => Setup(nameof(WeakHeapSort));
 

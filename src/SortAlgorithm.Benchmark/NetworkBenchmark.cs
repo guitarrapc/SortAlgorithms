@@ -53,6 +53,12 @@ public class NetworkBenchmark
     }
 
     [Benchmark]
+    public void TTSort()
+    {
+        SortAlgorithm.Algorithms.TTSort.Sort(_buffers.Next().AsSpan());
+    }
+
+    [Benchmark]
     public void BatcherOddEvenMergeSort()
     {
         SortAlgorithm.Algorithms.BatcherOddEvenMergeSort.Sort(_buffers.Next().AsSpan());

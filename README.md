@@ -185,6 +185,7 @@ Measured 2026-12-14 21:42 UTC on AMD EPYC 9V74 3.69GHz in [workflow run](https:/
 - [Bitonic Sort Branchless](./src/SortAlgorithm/Algorithms/Network/BitonicSortBranchless.cs)
 - [Pairwise Sorting Network](./src/SortAlgorithm/Algorithms/Network/PairwiseSortingNetwork.cs)
 - [Pairwise Sorting Network Branchless](./src/SortAlgorithm/Algorithms/Network/PairwiseSortingNetworkBranchless.cs)
+- [ttsort](./src/SortAlgorithm/Algorithms/Network/TTSort.cs)
 
 ### Tree
 - [B Plus Tree Sort](./src/SortAlgorithm/Algorithms/Tree/BPlusTreeSort.cs)
