@@ -62,6 +62,9 @@ if (audit)
 else
 {
     config.AddFilter(new SimpleFilter(static b => !b.Descriptor.Type.Name.StartsWith("SortAudit", StringComparison.Ordinal)));
+    // ScalingBenchmark leaves out the patterns on which an algorithm is quadratic.
+    config.AddFilter(new SimpleFilter(static b => b.Descriptor.Type != typeof(ScalingBenchmark)
+        || ScalingBenchmark.Measures(b.Descriptor.WorkloadMethod.Name, (DataPattern)b.Parameters[nameof(ScalingBenchmark.Pattern)])));
     // Per-iteration measurements feed the benchmark site (.github/scripts/BenchmarkData.cs).
     config.AddExporter(JsonExporter.FullCompressed);
 }
