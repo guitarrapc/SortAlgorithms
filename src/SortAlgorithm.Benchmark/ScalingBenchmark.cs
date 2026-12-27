@@ -3,8 +3,8 @@
 /// <summary>
 /// The algorithms of the other classes again, at sizes where the input no longer fits in the inner caches.
 /// An algorithm that is quadratic on one of the patterns is left out, because one sort at these sizes would take
-/// seconds to minutes: the exchange and insertion sorts, the unbalanced tree sort, and QuickSort and SimdQuickSort
-/// on their adversarial patterns.
+/// seconds to minutes: the exchange and insertion sorts, the unbalanced tree sort, and QuickSort on its adversarial
+/// pattern. SimdQuickSort is measured only on the patterns where it is not quadratic (see <see cref="Measures"/>).
 /// </summary>
 /// <remarks>
 /// Each iteration runs <see cref="SortBuffers.LargeInvocationsPerIteration"/> invocations instead of 64, since one sort of a
@@ -26,6 +26,13 @@ public class ScalingBenchmark
     public DataPattern Pattern { get; set; }
 
     private SortBuffers<int> _buffers = default!;
+
+    /// <summary>
+    /// Whether this class measures <paramref name="method"/> on <paramref name="pattern"/>. Program.cs drops the other cases.
+    /// SimdQuickSort splits off only a few elements per partition on the patterns left out here, which makes it quadratic.
+    /// </summary>
+    internal static bool Measures(string method, DataPattern pattern) =>
+        method != nameof(SimdQuickSort) || pattern is DataPattern.Random or DataPattern.PipeOrgan;
 
     // Each invocation sorts its own pre-copied buffer, so the copy is not timed (see SortBuffers<T>).
     [GlobalSetup]
@@ -393,6 +400,12 @@ public class ScalingBenchmark
     public void BlitSort()
     {
         SortAlgorithm.Algorithms.BlitSort.Sort(_buffers.Next().AsSpan());
+    }
+
+    [Benchmark]
+    public void SimdQuickSort()
+    {
+        SortAlgorithm.Algorithms.SimdQuickSort.Sort(_buffers.Next().AsSpan());
     }
 
     // Distribution

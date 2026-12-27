@@ -38,12 +38,14 @@ export function render(root, { run, params, setParams }) {
   const scores = () => {
     const cats = run.categories.filter(c => run.sizesOf(c).includes(n));
     const factors = new Map(cats.map(c => [c, corrected ? anchorFactor(run, c, base) : 1]));
-    const all = cats.flatMap(c => run.methodsOf(c).filter(m => m !== ref).map(m => ({ c, m, rows: PATTERNS.map(p => run.get(c, m, n, p)) })))
-      .filter(d => d.rows.every(Boolean));
+    const measured = cats.flatMap(c => run.methodsOf(c).filter(m => m !== ref).map(m => ({ c, m, rows: PATTERNS.map(p => run.get(c, m, n, p)) })));
+    const all = measured.filter(d => d.rows.every(Boolean));
+    // Measured at this size, but not on every pattern, so a score would not compare with the others.
+    const partial = measured.filter(d => d.rows.some(Boolean) && !d.rows.every(Boolean) && (!comparisonOnly || cat(d) !== KEYED));
     const keyed = all.filter(d => cat(d) === KEYED).length;
     const list = all.filter(d => !comparisonOnly || cat(d) !== KEYED)
       .map(d => ({ ...d, adj: d.rows.map(r => r.mean * (factors.get(d.c) ?? 1)) }));
-    if (!list.length) return { list, cats, drift: [], byRef: false, fastest: [], keyed };
+    if (!list.length) return { list, cats, drift: [], byRef: false, fastest: [], keyed, partial };
     // The reference of the base class, or of the class that measures this size; older imported runs lack it
     // at some sizes, and those leagues fall back to the fastest per pattern.
     const refCat = [base, ...cats.filter(c => c !== base)].find(c => c && PATTERNS.every(p => run.get(c, ref, n, p)));
@@ -57,12 +59,12 @@ export function render(root, { run, params, setParams }) {
       d.cvMax = d3.max(d.rows, r => r.cv);
     }
     const drift = corrected ? cats.filter(c => c !== base && factors.get(c) != null).map(c => ({ c, f: factors.get(c) })) : [];
-    return { list: list.sort((a, b) => a.score - b.score), cats, drift, byRef, refCat, keyed, fastest: fastest.map((d, i) => ({ p: PATTERNS[i], d, v: d.adj[i] / denom[i] })) };
+    return { list: list.sort((a, b) => a.score - b.score), cats, drift, byRef, refCat, keyed, partial, fastest: fastest.map((d, i) => ({ p: PATTERNS[i], d, v: d.adj[i] / denom[i] })) };
   };
 
   const draw = () => {
     setParams({ n, raw: corrected ? undefined : "1", cmp: comparisonOnly ? "1" : undefined });
-    const { list, cats, drift, byRef, refCat, fastest, keyed } = scores();
+    const { list, cats, drift, byRef, refCat, fastest, keyed, partial } = scores();
     const legend = root.querySelector("#l-k");
     if (!list.length) {
       legend.innerHTML = "";
@@ -82,7 +84,8 @@ export function render(root, { run, params, setParams }) {
         : `${list.length} algorithms from ${shownCats.length} categories: ${shownCats.map(esc).join(", ")}.` + (byRef && refCat !== base ? ` Ratios use the ${esc(ref)} of ${esc(refCat)}.` : "")) +
       (corrected && shownDrift.length ? ` Drift correction against ${esc(base)}: ${shownDrift.map(d => `${esc(d.c)} ${d.f >= 1 ? "+" : "−"}${pct(Math.abs(d.f - 1))}`).join(", ")}.` : "") +
       (missing.length ? ` No reference in ${missing.map(esc).join(", ")}; those classes are not corrected.` : "") +
-      (keyed ? (comparisonOnly ? ` ${keyed} ${KEYED} sorts are hidden: they read integer keys instead of comparing.` : ` ${keyed} of these are ${KEYED} sorts, which read integer keys instead of comparing.`) : "");
+      (keyed ? (comparisonOnly ? ` ${keyed} ${KEYED} sorts are hidden: they read integer keys instead of comparing.` : ` ${keyed} of these are ${KEYED} sorts, which read integer keys instead of comparing.`) : "") +
+      (partial.length ? ` Not ranked, because not every pattern is measured at this size: ${partial.map(d => `${esc(d.m)} (${PATTERNS.filter((p, i) => d.rows[i]).map(p => PATTERN_SHORT[p]).join(", ")})`).join(", ")}.` : "");
 
     const shown = showAll ? list : list.slice(0, 20);
     const values = [1, ...shown.map(d => d.score), ...shown.map(d => d.worst.v)];

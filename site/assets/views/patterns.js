@@ -74,6 +74,10 @@ export function render(root, { run, params, setParams, onResize }) {
         });
       }
     }
+    // A mean, best or worst over fewer patterns than the other rows would not compare with them, so an algorithm
+    // that is quadratic on some patterns, and not measured there, has only its single patterns.
+    const measured = OTHERS.filter(p => rows.some(d => d.ratios[p] != null));
+    for (const d of rows) if (measured.some(p => d.ratios[p] == null)) d.mean = d.best = d.bestP = d.worst = d.worstP = null;
     const refs = rows.filter(d => d.ref);
     return { list: rows.filter(d => !d.ref && (!comparisonOnly || d.home !== KEYED)), refRow: refs.find(d => d.c === base) ?? refs[0] ?? null };
   };
@@ -83,7 +87,7 @@ export function render(root, { run, params, setParams, onResize }) {
     OTHERS.filter(p => d.ratios[p] != null).map(p => `<div class="tr${p === (PATTERN_SHORT[yMode] ? yMode : null) ? " on" : ""}">${PATTERN_SHORT[p]} <b>${fmtX(d.ratios[p])}</b>` +
       `${p === d.bestP ? " best" : p === d.worstP ? " worst" : ""}</div>`).join("") +
     `<div>${esc(Y_LABEL[yMode])} vs ${esc(ref)} on Random <b>${fmtX(d.x * yOf(d))}</b></div>` +
-    `<span class="note">Geomean of other patterns: ${fmtX(d.mean)}${d.ref ? "" : " · click to select"}</span>`;
+    `<span class="note">Geomean of other patterns: ${d.mean == null ? "not measured on every pattern" : fmtX(d.mean)}${d.ref ? "" : " · click to select"}</span>`;
 
   const select = id => {
     sel = sel === id ? null : id;
@@ -156,6 +160,8 @@ export function render(root, { run, params, setParams, onResize }) {
     note.innerHTML = small && labeled.length
       ? `${cls ? esc(cls) : "Frontier"}, fastest on Random first: ${[...labeled].sort((a, b) => a.x - b.x).map(d => esc(d.m)).join(" · ")}` + (picked ? `. Selected: <b>${esc(picked.m)}</b>` : "")
       : !small && labeled.length > 14 ? `${labeled.length} points in ${esc(cls)}, too many to label: hover or tap a point.` : "";
+    const left = list.filter(d => (!cls || d.home === cls) && yOf(d) == null);
+    if (left.length) note.innerHTML += `${note.innerHTML ? "<br>" : ""}Not in the chart, because ${yMode in PATTERN_SHORT ? "this pattern is not measured" : "not every pattern is measured"} at this size: ${left.map(d => esc(d.m)).join(", ")}.`;
     if (!small && named.length <= 15) {
       placeLabels(s, [...named].sort((a, b) => a.x - b.x).map(d => ({ px: x(d.x), py: y(yOf(d)), text: d.m })),
         all.map(d => [x(d.x), y(yOf(d))]), d3.pairs(step), { x0: M.l, x1: W - 2, y0: M.t - 6, y1: H - M.b });
