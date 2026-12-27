@@ -62,16 +62,17 @@ namespace SortAlgorithm.Algorithms;
 /// </list>
 /// <para><strong>Use Cases:</strong></para>
 /// <list type="bullet">
-/// <item><description>Large arrays of unordered 32- or 64-bit integer keys on CPUs with AVX-512 or AVX2; presorted and duplicate-heavy keys degrade quadratically</description></item>
+/// <item><description>Large arrays of unordered 32- or 64-bit integer keys on CPUs with AVX-512 or AVX2, less so with 128-bit vectors; presorted and duplicate-heavy keys degrade quadratically</description></item>
 /// <item><description>Comparing vectorized partitioning and in-register sorting networks with scalar quicksorts</description></item>
 /// </list>
 /// <para><strong>Implementation Notes:</strong></para>
 /// <para>The vector path runs on <c>int</c>, <c>uint</c>, <c>long</c>, <c>ulong</c>, <c>nint</c> and <c>nuint</c> in their natural order. It uses
-/// 512-bit vectors when AVX-512F is supported and the runtime accelerates them, and otherwise 256-bit vectors when AVX2 is supported. A
-/// compress-store packs the selected lanes in a register, with the AVX-512 compress or, on AVX2 alone, a lane permutation from a table, and then
-/// writes exactly those lanes with a masked store. The reference compresses straight to memory, which writes the same lanes but measured slower.
+/// 512-bit vectors when AVX-512F is supported and the runtime accelerates them, and otherwise 256-bit vectors when AVX2 is supported, and
+/// otherwise 128-bit vectors where the runtime accelerates them, as it does on SSE, Arm and WebAssembly. A compress-store packs the selected
+/// lanes in a register, with the AVX-512 compress or elsewhere a lane permutation from a table, and then writes exactly those lanes, with a
+/// masked store or, for 128-bit vectors, one or two narrower stores. The reference compresses straight to memory, which writes the same lanes but measured slower.
 /// W is 16 for <c>int</c> with 512-bit vectors, so ranges of at most 256 elements go to the network, as in the reference
-/// (<c>SortLimite = 16 * 64 / sizeof(T)</c>). Anywhere else the one-lane path runs.</para>
+/// (<c>SortLimite = 16 * 64 / sizeof(T)</c>), and 4 with 128-bit vectors, where the network takes at most 64. Anywhere else the one-lane path runs.</para>
 /// <para>The reference's pivot selection returns the right element for two of the six orders of the three samples (right ≤ mid ≤ left and
 /// right ≤ left ≤ mid), which is then the smallest of them; this class takes their median, as the paper states. The reference recurses into the
 /// right range and then the left; here the smaller range is sorted by recursion first and the larger one by the loop. When the loop leaves no
@@ -189,6 +190,11 @@ public static class SimdQuickSort
                 SortRange<T, TComparer, TContext, SimdQuickSortLanes256<T>, Vector256<T>>(s, first, last - 1);
                 return;
             }
+            if (SimdQuickSortLanes128<T>.IsSupported)
+            {
+                SortRange<T, TComparer, TContext, SimdQuickSortLanes128<T>, Vector128<T>>(s, first, last - 1);
+                return;
+            }
         }
 
         SortRangeScalar(s, first, last - 1);
@@ -211,6 +217,7 @@ public static class SimdQuickSort
         => !IsVectorizable<T, TComparer>() ? 1
         : SimdQuickSortLanes512<T>.IsSupported ? Vector512<T>.Count
         : SimdQuickSortLanes256<T>.IsSupported ? Vector256<T>.Count
+        : SimdQuickSortLanes128<T>.IsSupported ? Vector128<T>.Count
         : 1;
 
     // ---------------------------------------------------------------------------------------------------------------------------------

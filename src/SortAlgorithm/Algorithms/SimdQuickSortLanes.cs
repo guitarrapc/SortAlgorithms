@@ -1,6 +1,7 @@
 ﻿using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.Wasm;
 using System.Runtime.Intrinsics.X86;
 
 namespace SortAlgorithm.Algorithms;
@@ -178,6 +179,83 @@ internal readonly struct SimdQuickSortLanes256<T> : ISimdQuickSortLanes<Vector25
 }
 
 /// <summary>
+/// 128-bit vectors, for CPUs without AVX2 and for WebAssembly. Neither has a masked store, so a lane permutation from
+/// <see cref="SimdQuickSortLanes"/> packs the selected lanes and one or two narrower stores write exactly those.
+/// </summary>
+internal readonly struct SimdQuickSortLanes128<T> : ISimdQuickSortLanes<Vector128<T>, T>
+{
+    public static bool IsSupported => Vector128.IsHardwareAccelerated;
+    public static int Count => Vector128<T>.Count;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] public static Vector128<T> Load(ref T source) => Vector128.LoadUnsafe(ref source);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] public static void Store(ref T destination, Vector128<T> v) => v.StoreUnsafe(ref destination);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] public static Vector128<T> Broadcast(T value) => Vector128.Create(value);
+
+    public static Vector128<T> Padding
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => !SimdQuickSortLanes.IsSigned<T>() ? Vector128<T>.AllBitsSet
+            : Unsafe.SizeOf<T>() == 4 ? Vector128.Create(int.MaxValue).As<int, T>()
+            : Vector128.Create(long.MaxValue).As<long, T>();
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] public static Vector128<T> Min(Vector128<T> a, Vector128<T> b) => Vector128.Min(a, b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] public static Vector128<T> Max(Vector128<T> a, Vector128<T> b) => Vector128.Max(a, b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] public static Vector128<T> LessOrEqual(Vector128<T> a, Vector128<T> b) => Vector128.LessThanOrEqual(a, b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] public static Vector128<T> And(Vector128<T> a, Vector128<T> b) => a & b;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] public static Vector128<T> Greater(Vector128<T> a, Vector128<T> b) => Vector128.GreaterThan(a, b);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<T> FirstLanes(int n)
+        => Unsafe.SizeOf<T>() == 4
+            ? Vector128.LessThan(Vector128.Create(0, 1, 2, 3), Vector128.Create(n)).As<int, T>()
+            : Vector128.LessThan(Vector128.Create(0L, 1L), Vector128.Create((long)n)).As<long, T>();
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] public static int PopCount(Vector128<T> mask) => BitOperations.PopCount(mask.ExtractMostSignificantBits());
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] public static ulong LessBits(Vector128<T> a, Vector128<T> b) => Vector128.LessThan(a, b).ExtractMostSignificantBits();
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] public static ulong GreaterBits(Vector128<T> a, Vector128<T> b) => Vector128.GreaterThan(a, b).ExtractMostSignificantBits();
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static unsafe void CompressStore(byte* destination, Vector128<T> mask, Vector128<T> v, int count)
+    {
+        // The table entry lists the bytes of the selected lanes.
+        var bits = (int)mask.ExtractMostSignificantBits();
+        var table = Unsafe.SizeOf<T>() == 4 ? SimdQuickSortLanes.Pack4x32Bytes : SimdQuickSortLanes.Pack2x64Bytes;
+        var entry = Vector128.LoadUnsafe(ref table[bits * 16]);
+        var packed = PackedSimd.IsSupported ? PackedSimd.Swizzle(v.AsByte(), entry) : Vector128.Shuffle(v.AsByte(), entry);
+
+        if (count == Count)
+        {
+            packed.Store(destination);
+            return;
+        }
+        if (Unsafe.SizeOf<T>() == 8)
+        {
+            if (count == 1) Unsafe.WriteUnaligned(destination, packed.AsInt64().ToScalar());
+            return;
+        }
+        if (count >= 2)
+        {
+            Unsafe.WriteUnaligned(destination, packed.AsInt64().ToScalar());
+            if (count == 3) Unsafe.WriteUnaligned(destination + 8, packed.AsInt32().GetElement(2));
+        }
+        else if (count == 1)
+        {
+            Unsafe.WriteUnaligned(destination, packed.AsInt32().ToScalar());
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] public static Vector128<T> Partner(Vector128<T> v, int partner) => BitonicLanes128<T>.Partner(v, partner);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] public static Vector128<T> Reverse(Vector128<T> v) => Partner(v, Count - 1);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector128<T> Blend(Vector128<T> lo, Vector128<T> hi, int bit)
+        => Vector128.ConditionalSelect(BitonicLanes128<T>.Upper(bit), hi, lo);
+
+    public static ulong LanesWithout(int bit) => SimdQuickSortLanes.LanesWithout(Count, bit);
+}
+
+/// <summary>
 /// Helpers and tables shared by the <see cref="SimdQuickSort"/> lane types.
 /// </summary>
 internal static class SimdQuickSortLanes
@@ -192,6 +270,16 @@ internal static class SimdQuickSortLanes
     /// </summary>
     internal static readonly byte[] Pack4x64 = BuildPack(4, 2);
 
+    /// <summary>
+    /// Entry m (16 bytes) lists, in ascending order, the bytes of the lanes of a four-lane 32-bit vector whose bit is set in m; the rest is 0.
+    /// </summary>
+    internal static readonly byte[] Pack4x32Bytes = BuildPackBytes(4, 4);
+
+    /// <summary>
+    /// Entry m (16 bytes) lists, in ascending order, the bytes of the lanes of a two-lane 64-bit vector whose bit is set in m; the rest is 0.
+    /// </summary>
+    internal static readonly byte[] Pack2x64Bytes = BuildPackBytes(2, 8);
+
     static byte[] BuildPack(int lanes, int halves)
     {
         var table = new byte[(1 << lanes) * 8];
@@ -204,6 +292,24 @@ internal static class SimdQuickSortLanes
                 for (var h = 0; h < halves; h++)
                 {
                     table[m * 8 + k++] = (byte)(l * halves + h);
+                }
+            }
+        }
+        return table;
+    }
+
+    static byte[] BuildPackBytes(int lanes, int size)
+    {
+        var table = new byte[(1 << lanes) * 16];
+        for (var m = 0; m < 1 << lanes; m++)
+        {
+            var k = 0;
+            for (var l = 0; l < lanes; l++)
+            {
+                if ((m >> l & 1) == 0) continue;
+                for (var b = 0; b < size; b++)
+                {
+                    table[m * 16 + k++] = (byte)(l * size + b);
                 }
             }
         }

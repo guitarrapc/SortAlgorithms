@@ -1,5 +1,6 @@
 ﻿using SortAlgorithm.Algorithms;
 using SortAlgorithm.Contexts;
+using System.Runtime.Intrinsics;
 using TUnit.Assertions.Enums;
 
 namespace SortAlgorithm.Tests;
@@ -182,6 +183,87 @@ public class SimdQuickSortTests : SortTestsBase
         await Assert.That(partitions).IsGreaterThan(1);
         await Assert.That(problems).IsEmpty();
         await Assert.That(array).IsEquivalentTo(Enumerable.Range(0, 5000).ToArray(), CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task EachVectorWidthStoresExactlyTheSelectedLanes()
+    {
+        // The sort uses only the widest width of a machine, so each narrower one is checked here on its own.
+        List<string> problems =
+        [
+            .. Check<int, SimdQuickSortLanes128<int>, Vector128<int>>(x => x), .. Check<long, SimdQuickSortLanes128<long>, Vector128<long>>(x => x),
+            .. Check<int, SimdQuickSortLanes256<int>, Vector256<int>>(x => x), .. Check<long, SimdQuickSortLanes256<long>, Vector256<long>>(x => x),
+        ];
+
+        await Assert.That(problems).IsEmpty();
+
+        static unsafe List<string> Check<T, TLanes, TVec>(Func<int, T> convert)
+            where T : unmanaged, IComparable<T>
+            where TLanes : struct, ISimdQuickSortLanes<TVec, T>
+        {
+            var problems = new List<string>();
+            if (!TLanes.IsSupported) return problems;
+
+            var w = TLanes.Count;
+            for (var bits = 0; bits < 1 << w; bits++)
+            {
+                // The selected lanes hold 1 and up, the others -1 and down, so "greater than zero" is the mask.
+                var source = Enumerable.Range(0, w).Select(l => convert((bits >> l & 1) != 0 ? l + 1 : -l - 1)).ToArray();
+                var v = TLanes.Load(ref source[0]);
+                var mask = TLanes.Greater(v, TLanes.Broadcast(convert(0)));
+                var selected = source.Where(x => x.CompareTo(convert(0)) > 0).ToArray();
+                var guard = convert(99);
+                var actual = Enumerable.Repeat(guard, w + 2).ToArray();
+                fixed (T* p = actual) TLanes.CompressStore((byte*)(p + 1), mask, v, selected.Length);
+
+                T[] expected = [guard, .. selected, .. Enumerable.Repeat(guard, w + 1 - selected.Length)];
+                if (TLanes.PopCount(mask) != selected.Length || !actual.SequenceEqual(expected)) problems.Add($"{typeof(TLanes)}: mask {bits:B}");
+            }
+            return problems;
+        }
+    }
+
+    [Test]
+    public async Task EachVectorWidthPartitions()
+    {
+        List<string> problems =
+        [
+            .. Check<int, SimdQuickSortLanes128<int>, Vector128<int>>(x => x), .. Check<long, SimdQuickSortLanes128<long>, Vector128<long>>(x => x),
+            .. Check<int, SimdQuickSortLanes256<int>, Vector256<int>>(x => x), .. Check<long, SimdQuickSortLanes256<long>, Vector256<long>>(x => x),
+        ];
+
+        await Assert.That(problems).IsEmpty();
+
+        static List<string> Check<T, TLanes, TVec>(Func<int, T> convert)
+            where T : unmanaged, IComparable<T>
+            where TLanes : struct, ISimdQuickSortLanes<TVec, T>
+        {
+            var problems = new List<string>();
+            if (!TLanes.IsSupported) return problems;
+
+            var random = new Random(7);
+            for (var n = 2 * TLanes.Count; n < 200; n++)
+            {
+                // A pivot below, at and above every key puts each side of the partition at its extremes.
+                foreach (var pivot in (int[])[-1, 0, 10, 25, 49, 50])
+                {
+                    var source = Enumerable.Range(0, n).Select(_ => convert(random.Next(50))).ToArray();
+                    // The slots around the range must stay as they are.
+                    T[] actual = [convert(99), .. source, convert(99)];
+                    var s = new SortSpan<T, ComparableComparer<T>, NullContext>(actual, NullContext.Default, default, 0);
+                    var bound = SimdQuickSort.Partition<T, ComparableComparer<T>, NullContext, TLanes, TVec>(s, 1, n, convert(pivot));
+
+                    if (bound != 1 + source.Count(x => x.CompareTo(convert(pivot)) <= 0)
+                        || actual[1..bound].Any(x => x.CompareTo(convert(pivot)) > 0)
+                        || !actual[1..^1].Order().SequenceEqual(source.Order())
+                        || actual[0].CompareTo(convert(99)) != 0 || actual[^1].CompareTo(convert(99)) != 0)
+                    {
+                        problems.Add($"{typeof(TLanes)}: n = {n}, pivot {pivot}");
+                    }
+                }
+            }
+            return problems;
+        }
     }
 
     [Test]
