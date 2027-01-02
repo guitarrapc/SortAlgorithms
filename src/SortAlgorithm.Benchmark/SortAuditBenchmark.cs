@@ -1276,6 +1276,17 @@ public class SortAuditBenchmark : SortAuditBase
         SortAlgorithm.Algorithms.WeakHeapSort.Sort(values.AsSpan(), NullContext.Default);
         return values[values.Length / 2];
     }
+
+    [GlobalSetup(Target = nameof(WeaveMergeSort))]
+    public void SetupWeaveMergeSort() => Setup(nameof(WeaveMergeSort));
+
+    [Benchmark]
+    public int WeaveMergeSort()
+    {
+        var values = buffers.Next();
+        SortAlgorithm.Algorithms.WeaveMergeSort.Sort(values.AsSpan(), NullContext.Default);
+        return values[values.Length / 2];
+    }
 }
 
 public class SortAuditNetworkBenchmark : SortAuditBase

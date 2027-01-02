@@ -86,6 +86,8 @@
 ///   <item><term>Ips4oCleanup</term><description>bucket start (inclusive) / bucket end-1 (inclusive) / bucket index</description></item>
 ///   <item><term>SimdMergeSortInRegisterSort</term><description>block start (inclusive) / block end-1 (inclusive) / lanes per vector</description></item>
 ///   <item><term>SimdMergeSortBlockMerge, SimdMergeSortMerge</term><description>start (inclusive) / end-1 (inclusive) / length of the merged sequences</description></item>
+///   <item><term>WeaveMergeWeave</term><description>start (inclusive) / mid-1 (inclusive end of left half) / end-1 (inclusive end)</description></item>
+///   <item><term>WeaveMergeInsertionSort</term><description>start (inclusive) / end-1 (inclusive)</description></item>
 /// </list>
 /// </remarks>
 public enum SortPhase
@@ -1024,4 +1026,16 @@ public enum SortPhase
     /// param1=current extraction step (1-based), param2=total extractions (n-1)
     /// </summary>
     MinHeapExtract,
+
+    /// <summary>
+    /// Weave Merge Sort weave: interleaving two sorted halves [start..mid-1] and [mid..end-1] alternately, the right half first, without comparing.
+    /// param1=start (inclusive), param2=mid-1 (inclusive end of left half), param3=end-1 (inclusive end)
+    /// </summary>
+    WeaveMergeWeave,
+
+    /// <summary>
+    /// Weave Merge Sort finish: insertion-sorting the range that has just been woven.
+    /// param1=start (inclusive), param2=end-1 (inclusive)
+    /// </summary>
+    WeaveMergeInsertionSort,
 }

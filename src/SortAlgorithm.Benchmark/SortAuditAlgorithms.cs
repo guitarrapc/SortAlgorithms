@@ -132,6 +132,7 @@ public static class SortAuditAlgorithms
         ("TreapSort", static values => TreapSort.Sort(values, NullContext.Default)),
         ("TTSort", static values => TTSort.Sort(values, NullContext.Default)),
         ("WeakHeapSort", static values => WeakHeapSort.Sort(values, NullContext.Default)),
+        ("WeaveMergeSort", static values => WeaveMergeSort.Sort(values, NullContext.Default)),
     ];
 }
 

@@ -120,6 +120,7 @@ Measured 2026-12-27 18:08 UTC on AMD EPYC 9V74 3.69GHz in [workflow run](https:/
 - [Strand Sort](./src/SortAlgorithm/Algorithms/Merge/StrandSort.cs)
 - [SymMerge Sort](./src/SortAlgorithm/Algorithms/Merge/SymMergeSort.cs)
 - [Tim Sort](./src/SortAlgorithm/Algorithms/Merge/TimSort.cs)
+- [Weave Merge Sort](./src/SortAlgorithm/Algorithms/Merge/WeaveMergeSort.cs)
 
 ### Heap
 - [Binomial Heap Sort](./src/SortAlgorithm/Algorithms/Heap/BinomialHeapSort.cs)

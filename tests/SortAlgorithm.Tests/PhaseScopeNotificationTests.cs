@@ -66,6 +66,7 @@ public class PhaseScopeNotificationTests
         yield return () => new PhaseCase("DualPivotQuickSort", static (a, c) => DualPivotQuickSort.Sort(a.AsSpan(), c), 200);
         yield return () => new PhaseCase("QuickSort3way", static (a, c) => QuickSort3way.Sort(a.AsSpan(), c), 200);
         yield return () => new PhaseCase("SymMergeSort", static (a, c) => SymMergeSort.Sort(a.AsSpan(), c), 200);
+        yield return () => new PhaseCase("WeaveMergeSort", static (a, c) => WeaveMergeSort.Sort(a.AsSpan(), c), 200);
         yield return () => new PhaseCase("RotateMergeSort", static (a, c) => RotateMergeSort.Sort(a.AsSpan(), c), 200);
         yield return () => new PhaseCase("SpinSort", static (a, c) => SpinSort.Sort(a.AsSpan(), c), 200);
         yield return () => new PhaseCase("StdStableSort", static (a, c) => StdStableSort.Sort(a.AsSpan(), c), 200);

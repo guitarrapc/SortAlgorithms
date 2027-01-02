@@ -229,6 +229,12 @@ public class SmallBenchmark
     }
 
     [Benchmark]
+    public void WeaveMergeSort()
+    {
+        SortAlgorithm.Algorithms.WeaveMergeSort.Sort(_buffers.Next().AsSpan());
+    }
+
+    [Benchmark]
     public void BlockMergeSort()
     {
         SortAlgorithm.Algorithms.BlockMergeSort.Sort(_buffers.Next().AsSpan());
